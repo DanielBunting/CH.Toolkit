@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>clickhouse-sharp</ToolCommandName>
+    <Description>CLI tool for ClickHouseSharp migrations. Commands: init, add-migration, migrate, status, sql, scaffold.</Description>
+    <PackageTags>clickhouse;cli;migrations;dotnet-tool</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ClickHouseSharp.Introspection/ClickHouseSharp.Introspection.csproj" />
+    <ProjectReference Include="../ClickHouseSharp.Migrations/ClickHouseSharp.Migrations.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+    <PackageReference Include="ClickHouse.Driver" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ClickHouseSharp.Cli.Tests" />
+  </ItemGroup>
+</Project>
