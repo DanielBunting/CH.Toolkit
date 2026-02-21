@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <Description>ClickHouse migration system with schema diffing, C# code generation, and a migration runner with distributed locking, checksum validation, and safety policies.</Description>
+    <PackageTags>clickhouse;migrations;schema-diff;code-generation</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ClickHouseSharp.Schema/ClickHouseSharp.Schema.csproj" />
+    <ProjectReference Include="../ClickHouseSharp.Sql/ClickHouseSharp.Sql.csproj" />
+    <ProjectReference Include="../ClickHouseSharp.Introspection/ClickHouseSharp.Introspection.csproj" />
+    <ProjectReference Include="../ClickHouseSharp.Types/ClickHouseSharp.Types.csproj" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ClickHouseSharp.Migrations.Tests" />
+    <InternalsVisibleTo Include="ClickHouseSharp.IntegrationTests" />
+    <InternalsVisibleTo Include="ClickHouseSharp.Cli" />
+  </ItemGroup>
+</Project>
