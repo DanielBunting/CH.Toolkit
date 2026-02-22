@@ -9,6 +9,7 @@ using ClickHouseSharp.Query;
 
 namespace ClickHouseSharp.Data;
 
+/// <summary>Provides a connection-scoped entry point for querying and writing data to ClickHouse.</summary>
 public class ClickHouseContext : IAsyncDisposable
 {
     private readonly ClickHouseContextOptions _options;
@@ -20,6 +21,7 @@ public class ClickHouseContext : IAsyncDisposable
         _options = options;
     }
 
+    /// <summary>Gets the context options.</summary>
     public ClickHouseContextOptions Options => _options;
 
     internal async Task<DbConnection> GetConnectionAsync(CancellationToken ct = default)
@@ -42,17 +44,29 @@ public class ClickHouseContext : IAsyncDisposable
         return _client ??= new ClickHouseClient(_options.ConnectionString);
     }
 
+    /// <summary>Returns a typed set for the table derived from <typeparamref name="T"/> using the configured naming convention.</summary>
+    /// <typeparam name="T">The row type.</typeparam>
+    /// <returns>A <see cref="ClickHouseSet{T}"/> bound to the derived table name.</returns>
     public ClickHouseSet<T> Set<T>() where T : new()
     {
         var tableName = _options.NamingConvention.GetTableName(typeof(T));
         return new ClickHouseSet<T>(this, _options.Database, tableName);
     }
 
+    /// <summary>Returns a typed set for the specified table name.</summary>
+    /// <typeparam name="T">The row type.</typeparam>
+    /// <param name="tableName">The ClickHouse table name.</param>
+    /// <returns>A <see cref="ClickHouseSet{T}"/> bound to <paramref name="tableName"/>.</returns>
     public ClickHouseSet<T> Set<T>(string tableName) where T : new()
     {
         return new ClickHouseSet<T>(this, _options.Database, tableName);
     }
 
+    /// <summary>Executes raw SQL and materializes the result set into a list of <typeparamref name="T"/>.</summary>
+    /// <typeparam name="T">The row type to materialize.</typeparam>
+    /// <param name="sql">The SQL query to execute.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>A list of materialized rows.</returns>
     public async Task<List<T>> QueryAsync<T>(string sql, CancellationToken ct = default) where T : new()
     {
         var connection = await GetConnectionAsync(ct);
@@ -64,6 +78,9 @@ public class ClickHouseContext : IAsyncDisposable
         return await materializer.MaterializeAsync(reader, ct);
     }
 
+    /// <summary>Executes a DDL or DML statement.</summary>
+    /// <param name="sql">The SQL statement to execute.</param>
+    /// <param name="ct">Cancellation token.</param>
     public async Task ExecuteAsync(string sql, CancellationToken ct = default)
     {
         var connection = await GetConnectionAsync(ct);
@@ -72,12 +89,21 @@ public class ClickHouseContext : IAsyncDisposable
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
+    /// <summary>Bulk-inserts rows into the table derived from the type name.</summary>
+    /// <typeparam name="T">The row type.</typeparam>
+    /// <param name="rows">The rows to insert.</param>
+    /// <param name="ct">Cancellation token.</param>
     public Task BulkInsertAsync<T>(IEnumerable<T> rows, CancellationToken ct = default)
     {
         var tableName = _options.NamingConvention.GetTableName(typeof(T));
         return BulkInsertAsync(tableName, rows, ct);
     }
 
+    /// <summary>Bulk-inserts rows into the specified table.</summary>
+    /// <typeparam name="T">The row type.</typeparam>
+    /// <param name="tableName">The target table name.</param>
+    /// <param name="rows">The rows to insert.</param>
+    /// <param name="ct">Cancellation token.</param>
     public async Task BulkInsertAsync<T>(string tableName, IEnumerable<T> rows, CancellationToken ct = default)
     {
         var properties = typeof(T).GetProperties()
@@ -154,6 +180,7 @@ public class ClickHouseContext : IAsyncDisposable
 
     private static string Escape(string s) => s.Replace("\\", "\\\\").Replace("'", "\\'");
 
+    /// <summary>Releases the underlying connection and client resources.</summary>
     public async ValueTask DisposeAsync()
     {
         if (_client is not null)

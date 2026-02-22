@@ -1,0 +1,11 @@
+﻿CREATE TABLE `default`.logs
+(
+    message String
+)
+ENGINE = MergeTree()
+ORDER BY (tuple());
+
+ALTER TABLE `default`.logs
+    ADD COLUMN level UInt8;
+
+DROP TABLE IF EXISTS `default`.old_logs

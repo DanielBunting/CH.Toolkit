@@ -27,6 +27,10 @@ public class ClickHouseTypeTests
     [InlineData(typeof(ChDate32), "Date32")]
     [InlineData(typeof(ChIPv4), "IPv4")]
     [InlineData(typeof(ChIPv6), "IPv6")]
+    [InlineData(typeof(ChPoint), "Point")]
+    [InlineData(typeof(ChRing), "Ring")]
+    [InlineData(typeof(ChPolygon), "Polygon")]
+    [InlineData(typeof(ChMultiPolygon), "MultiPolygon")]
     public void Primitive_ToSql_ReturnsExpected(Type typeClass, string expected)
     {
         var instance = (ClickHouseType)Activator.CreateInstance(typeClass)!;
@@ -97,6 +101,19 @@ public class ClickHouseTypeTests
     public void NestedCompound_ToSql() =>
         new ChNullable(new ChArray(new ChUInt32()))
             .ToSql().Should().Be("Nullable(Array(UInt32))");
+
+    [Fact]
+    public void Json_NoParams_ToSql() =>
+        new ChJson().ToSql().Should().Be("JSON");
+
+    [Fact]
+    public void Json_WithMaxDynamicTypes_ToSql() =>
+        new ChJson(MaxDynamicTypes: 8).ToSql().Should().Be("JSON(max_dynamic_types=8)");
+
+    [Fact]
+    public void Json_WithBothParams_ToSql() =>
+        new ChJson(MaxDynamicTypes: 8, MaxDynamicPaths: 256).ToSql()
+            .Should().Be("JSON(max_dynamic_types=8, max_dynamic_paths=256)");
 
     [Fact]
     public void RecordEquality_SameTypes_AreEqual()

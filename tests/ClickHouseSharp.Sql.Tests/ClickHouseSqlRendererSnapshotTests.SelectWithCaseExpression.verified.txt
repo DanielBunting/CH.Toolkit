@@ -1,0 +1,2 @@
+﻿SELECT user_id, CASE WHEN (score >= 90) THEN 'A' WHEN (score >= 70) THEN 'B' WHEN (score >= 50) THEN 'C' ELSE 'F' END AS grade
+FROM `default`.students

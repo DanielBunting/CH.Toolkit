@@ -43,4 +43,42 @@ public class InitCommandTests : IDisposable
 
         Directory.Exists(Path.Combine(_tempDir, "Migrations")).Should().BeTrue();
     }
+
+    [Fact]
+    public void InitCommand_WithConnectionAndDatabase_SavesConfig()
+    {
+        var cmd = ClickHouseSharp.Cli.Commands.InitCommand.Create();
+        cmd.Parse("--connection Host=myhost;Port=9000 --database analytics").Invoke();
+
+        var configPath = Path.Combine(_tempDir, CliConfig.DefaultFileName);
+        File.Exists(configPath).Should().BeTrue();
+
+        var config = CliConfig.Load(configPath);
+        config.ConnectionString.Should().Be("Host=myhost;Port=9000");
+        config.Database.Should().Be("analytics");
+    }
+
+    [Fact]
+    public void InitCommand_ExistingMigrationsDir_DoesNotFail()
+    {
+        // Pre-create the Migrations directory
+        Directory.CreateDirectory(Path.Combine(_tempDir, "Migrations"));
+
+        var cmd = ClickHouseSharp.Cli.Commands.InitCommand.Create();
+        var exitCode = cmd.Parse("").Invoke();
+
+        exitCode.Should().Be(0);
+        Directory.Exists(Path.Combine(_tempDir, "Migrations")).Should().BeTrue();
+    }
+
+    [Fact]
+    public void InitCommand_DefaultDatabase_IsDefault()
+    {
+        var cmd = ClickHouseSharp.Cli.Commands.InitCommand.Create();
+        cmd.Parse("").Invoke();
+
+        var configPath = Path.Combine(_tempDir, CliConfig.DefaultFileName);
+        var config = CliConfig.Load(configPath);
+        config.Database.Should().Be("default");
+    }
 }

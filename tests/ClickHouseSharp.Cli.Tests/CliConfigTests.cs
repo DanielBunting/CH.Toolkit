@@ -97,4 +97,108 @@ public class CliConfigTests : IDisposable
         config.Database.Should().Be("default");
         config.MigrationsDir.Should().Be("Migrations");
     }
+
+    [Fact]
+    public void CliConfig_Load_EmptyJsonObject_ReturnsDefaults()
+    {
+        var path = Path.Combine(_tempDir, "empty.json");
+        File.WriteAllText(path, "{}");
+
+        var config = CliConfig.Load(path);
+
+        config.ConnectionString.Should().BeNull();
+        config.Database.Should().Be("default");
+        config.MigrationsDir.Should().Be("Migrations");
+        config.ClusterName.Should().BeNull();
+    }
+
+    [Fact]
+    public void CliConfig_Load_PartialJson_FillsOnlySpecifiedFields()
+    {
+        var path = Path.Combine(_tempDir, "partial.json");
+        File.WriteAllText(path, """
+        {
+            "database": "analytics"
+        }
+        """);
+
+        var config = CliConfig.Load(path);
+
+        config.ConnectionString.Should().BeNull();
+        config.Database.Should().Be("analytics");
+        config.MigrationsDir.Should().Be("Migrations");
+    }
+
+    [Fact]
+    public void CliConfig_WithCliOverrides_PartialOverride_PreservesOtherFields()
+    {
+        var config = new CliConfig
+        {
+            ConnectionString = "Host=original;Port=8123",
+            Database = "original_db",
+            ClusterName = "cluster1"
+        };
+
+        config.WithCliOverrides(null, "new_db", null);
+
+        config.ConnectionString.Should().Be("Host=original;Port=8123");
+        config.Database.Should().Be("new_db");
+        config.ClusterName.Should().Be("cluster1");
+    }
+
+    [Fact]
+    public void CliConfig_WithCliOverrides_ReturnsSameInstance()
+    {
+        var config = new CliConfig
+        {
+            ConnectionString = "Host=localhost;Port=8123"
+        };
+
+        var returned = config.WithCliOverrides("Host=other;Port=9000", null, null);
+
+        returned.Should().BeSameAs(config);
+    }
+
+    [Fact]
+    public void CliConfig_SaveAndLoad_AllFields_Roundtrip()
+    {
+        var path = Path.Combine(_tempDir, "roundtrip.json");
+        var config = new CliConfig
+        {
+            ConnectionString = "Host=myhost;Port=9000",
+            Database = "analytics",
+            MigrationsDir = "DbMigrations",
+            ClusterName = "my_cluster"
+        };
+
+        config.Save(path);
+
+        var loaded = CliConfig.Load(path);
+        loaded.ConnectionString.Should().Be("Host=myhost;Port=9000");
+        loaded.Database.Should().Be("analytics");
+        loaded.MigrationsDir.Should().Be("DbMigrations");
+        loaded.ClusterName.Should().Be("my_cluster");
+    }
+
+    [Fact]
+    public void CliConfig_Save_NullConnectionString_OmitsFromJson()
+    {
+        var path = Path.Combine(_tempDir, "nullconn.json");
+        var config = new CliConfig
+        {
+            Database = "testdb"
+        };
+
+        config.Save(path);
+
+        var json = File.ReadAllText(path);
+        json.Should().NotContain("connectionString");
+        json.Should().Contain("database");
+    }
+
+    [Fact]
+    public void CliConfig_DefaultFileName_IsExpected()
+    {
+        CliConfig.DefaultFileName.Should().Be("clickhouse-sharp.json");
+    }
 }

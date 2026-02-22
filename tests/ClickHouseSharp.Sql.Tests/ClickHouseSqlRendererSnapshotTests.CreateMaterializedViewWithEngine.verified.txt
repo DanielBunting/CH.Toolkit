@@ -1,0 +1,11 @@
+﻿CREATE MATERIALIZED VIEW IF NOT EXISTS analytics.daily_stats
+(
+    date Date,
+    event_type LowCardinality(String),
+    cnt UInt64
+)
+
+ENGINE = SummingMergeTree()
+ORDER BY (date, event_type)
+
+AS SELECT toDate(created_at) AS date, event_type, count() AS cnt FROM analytics.events GROUP BY date, event_type

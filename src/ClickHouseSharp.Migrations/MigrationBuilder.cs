@@ -5,10 +5,19 @@ using ClickHouseSharp.Migrations.Diff;
 
 namespace ClickHouseSharp.Migrations;
 
+/// <summary>
+/// Provides a fluent API for defining schema operations within a migration.
+/// </summary>
 public class MigrationBuilder
 {
     internal List<SchemaOperation> Operations { get; } = [];
 
+    /// <summary>
+    /// Creates a new table with the specified name and column configuration.
+    /// </summary>
+    /// <param name="name">The table name.</param>
+    /// <param name="configure">Action to configure the table columns and engine.</param>
+    /// <returns>The table builder for further configuration.</returns>
     public MigrationTableBuilder CreateTable(string name, Action<MigrationTableBuilder> configure)
     {
         var tableBuilder = new MigrationTableBuilder(name);
@@ -17,9 +26,20 @@ public class MigrationBuilder
         return tableBuilder;
     }
 
+    /// <summary>
+    /// Drops the specified table.
+    /// </summary>
+    /// <param name="name">The table name to drop.</param>
     public void DropTable(string name) =>
         Operations.Add(new DropTableOp(name));
 
+    /// <summary>
+    /// Adds a column to an existing table.
+    /// </summary>
+    /// <param name="table">The target table name.</param>
+    /// <param name="name">The column name.</param>
+    /// <param name="type">The ClickHouse type as a string (e.g. "UInt64").</param>
+    /// <param name="configure">Optional action to set default, comment, or codec.</param>
     public void AddColumn(string table, string name, string type, Action<MigrationColumnBuilder>? configure = null)
     {
         var colBuilder = new MigrationColumnBuilder();
@@ -29,29 +49,76 @@ public class MigrationBuilder
             new ColumnSchema(name, chType, colBuilder.DefaultValue, colBuilder.Comment, colBuilder.Codec)));
     }
 
+    /// <summary>
+    /// Drops a column from an existing table.
+    /// </summary>
+    /// <param name="table">The target table name.</param>
+    /// <param name="name">The column name to drop.</param>
     public void DropColumn(string table, string name) =>
         Operations.Add(new DropColumnOp(table, name));
 
+    /// <summary>
+    /// Changes the type of an existing column.
+    /// </summary>
+    /// <param name="table">The target table name.</param>
+    /// <param name="name">The column name to alter.</param>
+    /// <param name="newType">The new ClickHouse type as a string.</param>
     public void AlterColumn(string table, string name, string newType) =>
         Operations.Add(new AlterColumnOp(table,
             new ColumnSchema(name, new ChString()), // placeholder old
             new ColumnSchema(name, ClickHouseTypeParser.Parse(newType))));
 
+    /// <summary>
+    /// Renames a column.
+    /// </summary>
+    /// <param name="table">The target table name.</param>
+    /// <param name="oldName">The current column name.</param>
+    /// <param name="newName">The new column name.</param>
     public void RenameColumn(string table, string oldName, string newName) =>
         Operations.Add(new RenameColumnOp(table, oldName, newName));
 
+    /// <summary>
+    /// Adds a skipping index to a table.
+    /// </summary>
+    /// <param name="table">The target table name.</param>
+    /// <param name="name">The index name.</param>
+    /// <param name="expression">The index expression.</param>
+    /// <param name="type">The index type (e.g. "minmax", "set").</param>
+    /// <param name="granularity">The index granularity.</param>
     public void AddIndex(string table, string name, string expression, string type, int granularity) =>
         Operations.Add(new AddIndexOp(table, new SkippingIndexDef(name, expression, type, granularity)));
 
+    /// <summary>
+    /// Drops a skipping index from a table.
+    /// </summary>
+    /// <param name="table">The target table name.</param>
+    /// <param name="name">The index name to drop.</param>
     public void DropIndex(string table, string name) =>
         Operations.Add(new DropIndexOp(table, name));
 
+    /// <summary>
+    /// Adds a projection to a table.
+    /// </summary>
+    /// <param name="table">The target table name.</param>
+    /// <param name="name">The projection name.</param>
+    /// <param name="selectQuery">The SELECT query defining the projection.</param>
     public void AddProjection(string table, string name, string selectQuery) =>
         Operations.Add(new AddProjectionOp(table, new ProjectionDef(name, selectQuery)));
 
+    /// <summary>
+    /// Drops a projection from a table.
+    /// </summary>
+    /// <param name="table">The target table name.</param>
+    /// <param name="name">The projection name to drop.</param>
     public void DropProjection(string table, string name) =>
         Operations.Add(new DropProjectionOp(table, name));
 
+    /// <summary>
+    /// Creates a materialized view.
+    /// </summary>
+    /// <param name="name">The materialized view name.</param>
+    /// <param name="selectQuery">The SELECT query for the view.</param>
+    /// <param name="configure">Optional action to configure engine, target table, and other options.</param>
     public void CreateMaterializedView(
         string name, string selectQuery,
         Action<MigrationMaterializedViewBuilder>? configure = null)
@@ -61,9 +128,18 @@ public class MigrationBuilder
         Operations.Add(new CreateMaterializedViewOp(mvBuilder.Build()));
     }
 
+    /// <summary>
+    /// Drops a materialized view.
+    /// </summary>
+    /// <param name="name">The materialized view name to drop.</param>
     public void DropMaterializedView(string name) =>
         Operations.Add(new DropMaterializedViewOp(name));
 
+    /// <summary>
+    /// Creates a dictionary.
+    /// </summary>
+    /// <param name="name">The dictionary name.</param>
+    /// <param name="configure">Action to configure attributes, source, layout, and lifetime.</param>
     public void CreateDictionary(string name, Action<MigrationDictionaryBuilder> configure)
     {
         var dictBuilder = new MigrationDictionaryBuilder(name);
@@ -71,12 +147,24 @@ public class MigrationBuilder
         Operations.Add(new CreateDictionaryOp(dictBuilder.Build()));
     }
 
+    /// <summary>
+    /// Drops a dictionary.
+    /// </summary>
+    /// <param name="name">The dictionary name to drop.</param>
     public void DropDictionary(string name) =>
         Operations.Add(new DropDictionaryOp(name));
 
+    /// <summary>
+    /// Executes raw SQL as part of the migration.
+    /// </summary>
+    /// <param name="rawSql">The SQL statement to execute.</param>
     public void Sql(string rawSql) =>
         Operations.Add(new RawSqlOp(rawSql));
 
+    /// <summary>
+    /// Adds a custom schema operation.
+    /// </summary>
+    /// <param name="operation">The schema operation to add.</param>
     public void Custom(SchemaOperation operation) =>
         Operations.Add(operation);
 }

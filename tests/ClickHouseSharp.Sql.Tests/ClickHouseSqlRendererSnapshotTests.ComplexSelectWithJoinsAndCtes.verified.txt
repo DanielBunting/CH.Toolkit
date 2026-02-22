@@ -1,0 +1,11 @@
+﻿WITH active_users AS (SELECT user_id
+FROM analytics.users
+WHERE (status = 'active'))
+SELECT e.event_type, count() AS event_count, uniqExact(e.user_id) AS unique_users
+FROM analytics.events AS e FINAL
+INNER JOIN active_users AS au ON (e.user_id = au.user_id)
+WHERE (e.created_at >= now() - INTERVAL 7 DAY)
+GROUP BY e.event_type WITH TOTALS
+HAVING (count() > 100)
+ORDER BY event_count DESC NULLS LAST
+LIMIT 50 OFFSET 0

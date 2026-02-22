@@ -74,4 +74,53 @@ public class AddMigrationCommandTests : IDisposable
 
         result.Errors.Should().Contain(e => e.Message.Contains("--assembly"));
     }
+
+    [Fact]
+    public void AddMigrationCommand_MissingNameArgument_Fails()
+    {
+        var connectionOption = new Option<string?>("--connection");
+        var databaseOption = new Option<string?>("--database");
+        var clusterOption = new Option<string?>("--cluster");
+
+        var cmd = ClickHouseSharp.Cli.Commands.AddMigrationCommand.Create(connectionOption, databaseOption, clusterOption);
+        var result = cmd.Parse("--assembly dummy.dll");
+
+        result.Errors.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public void AddMigrationCommand_WithNameAndAssembly_ParsesSuccessfully()
+    {
+        var connectionOption = new Option<string?>("--connection");
+        var databaseOption = new Option<string?>("--database");
+        var clusterOption = new Option<string?>("--cluster");
+
+        var cmd = ClickHouseSharp.Cli.Commands.AddMigrationCommand.Create(connectionOption, databaseOption, clusterOption);
+        var result = cmd.Parse("AddUsersTable --assembly myproject.dll");
+
+        result.Errors.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AddMigrationCommand_ConnectionFromConfigFile_UsesConfigConnection()
+    {
+        var configPath = Path.Combine(_tempDir, CliConfig.DefaultFileName);
+        var config = new CliConfig { ConnectionString = "Host=confighost;Port=8123" };
+        config.Save(configPath);
+
+        var stderr = new StringWriter();
+        Console.SetError(stderr);
+
+        var connectionOption = new Option<string?>("--connection");
+        var databaseOption = new Option<string?>("--database");
+        var clusterOption = new Option<string?>("--cluster");
+
+        var cmd = ClickHouseSharp.Cli.Commands.AddMigrationCommand.Create(connectionOption, databaseOption, clusterOption);
+        await cmd.Parse("TestMig --assembly nonexistent.dll").InvokeAsync();
+
+        // Should NOT get "No connection string" error since config has one
+        // Instead it should fail on "Assembly not found"
+        stderr.ToString().Should().NotContain("No connection string");
+        stderr.ToString().Should().Contain("Assembly not found");
+    }
 }

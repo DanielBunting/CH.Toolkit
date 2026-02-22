@@ -59,6 +59,24 @@ public sealed record ChDecimal(int Precision, int Scale) : ClickHouseType
 public sealed record ChIPv4() : ClickHouseType { public override string ToSql() => "IPv4"; }
 public sealed record ChIPv6() : ClickHouseType { public override string ToSql() => "IPv6"; }
 
+// Geo types
+public sealed record ChPoint() : ClickHouseType { public override string ToSql() => "Point"; }
+public sealed record ChRing() : ClickHouseType { public override string ToSql() => "Ring"; }
+public sealed record ChPolygon() : ClickHouseType { public override string ToSql() => "Polygon"; }
+public sealed record ChMultiPolygon() : ClickHouseType { public override string ToSql() => "MultiPolygon"; }
+
+// JSON
+public sealed record ChJson(int? MaxDynamicTypes = null, int? MaxDynamicPaths = null) : ClickHouseType
+{
+    public override string ToSql()
+    {
+        var parts = new List<string>();
+        if (MaxDynamicTypes is not null) parts.Add($"max_dynamic_types={MaxDynamicTypes}");
+        if (MaxDynamicPaths is not null) parts.Add($"max_dynamic_paths={MaxDynamicPaths}");
+        return parts.Count == 0 ? "JSON" : $"JSON({string.Join(", ", parts)})";
+    }
+}
+
 // Compound types
 public sealed record ChNullable(ClickHouseType Inner) : ClickHouseType
 {

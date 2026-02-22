@@ -1,0 +1,2 @@
+﻿SELECT user_id, event_type, created_at, row_number() OVER (PARTITION BY user_id ORDER BY created_at DESC ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS row_num, sum(amount) OVER (PARTITION BY user_id ORDER BY created_at ASC RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_total
+FROM analytics.transactions

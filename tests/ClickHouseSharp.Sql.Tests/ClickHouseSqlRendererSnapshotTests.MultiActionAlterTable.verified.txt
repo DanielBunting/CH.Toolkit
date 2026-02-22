@@ -1,0 +1,11 @@
+﻿ALTER TABLE analytics.events ON CLUSTER 'main_cluster'
+    ADD COLUMN region LowCardinality(String) AFTER user_id,
+    ADD COLUMN score Float32 DEFAULT 0.0,
+    DROP COLUMN metadata,
+    MODIFY COLUMN payload String CODEC(LZ4HC(9)),
+    RENAME COLUMN tags TO labels,
+    ADD INDEX idx_region region TYPE set(100) GRANULARITY 2,
+    DROP INDEX idx_payload,
+    MODIFY SETTING index_granularity = 4096,
+    COMMENT COLUMN score 'Relevance score',
+    MODIFY COMMENT 'Updated event table with regions'

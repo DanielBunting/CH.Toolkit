@@ -7,8 +7,13 @@ using ClickHouseSharp.Migrations.Engine;
 
 namespace ClickHouseSharp.DependencyInjection;
 
+/// <summary>Extension methods for registering ClickHouseSharp services with Microsoft.Extensions.DependencyInjection.</summary>
 public static class ServiceCollectionExtensions
 {
+    /// <summary>Registers <see cref="MigrationEngine"/> with the provided options.</summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="options">Migration engine configuration.</param>
+    /// <returns>The service collection for chaining.</returns>
     public static IServiceCollection AddClickHouseSharp(
         this IServiceCollection services,
         MigrationEngineOptions options)
@@ -26,6 +31,13 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>Registers <see cref="MigrationEngine"/> using individual parameters.</summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">ClickHouse connection string.</param>
+    /// <param name="database">Target database name.</param>
+    /// <param name="clusterName">Optional cluster name for replicated DDL.</param>
+    /// <param name="connectionFactory">Optional custom connection factory.</param>
+    /// <returns>The service collection for chaining.</returns>
     public static IServiceCollection AddClickHouseSharp(
         this IServiceCollection services,
         string connectionString,
@@ -42,6 +54,10 @@ public static class ServiceCollectionExtensions
         });
     }
 
+    /// <summary>Registers a hosted service that automatically applies pending migrations on application startup.</summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="migrationsAssembly">Assembly containing migration classes. Defaults to the calling assembly.</param>
+    /// <returns>The service collection for chaining.</returns>
     public static IServiceCollection AddClickHouseSharpMigrateOnStartup(
         this IServiceCollection services,
         Assembly? migrationsAssembly = null)
@@ -54,6 +70,11 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>Registers <see cref="ClickHouseContext"/> as a scoped service.</summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="connectionString">ClickHouse connection string.</param>
+    /// <param name="database">Target database name.</param>
+    /// <returns>The service collection for chaining.</returns>
     public static IServiceCollection AddClickHouseContext(
         this IServiceCollection services,
         string connectionString,
@@ -69,6 +90,11 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>Registers a custom <see cref="ClickHouseContext"/> subclass as a scoped service.</summary>
+    /// <typeparam name="TContext">The custom context type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <param name="options">Context configuration options.</param>
+    /// <returns>The service collection for chaining.</returns>
     public static IServiceCollection AddClickHouseContext<TContext>(
         this IServiceCollection services,
         ClickHouseContextOptions options)

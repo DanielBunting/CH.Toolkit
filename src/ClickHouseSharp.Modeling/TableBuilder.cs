@@ -6,6 +6,9 @@ using ClickHouseSharp.Types;
 
 namespace ClickHouseSharp.Modeling;
 
+/// <summary>
+/// Fluent builder for configuring a ClickHouse table definition based on the properties of <typeparamref name="T"/>.
+/// </summary>
 public partial class TableBuilder<T> where T : class
 {
     private readonly SchemaBuilder _schemaBuilder;
@@ -31,6 +34,11 @@ public partial class TableBuilder<T> where T : class
         _tableName = tableName;
     }
 
+    /// <summary>
+    /// Builds the database schema. Delegates to the parent <see cref="SchemaBuilder"/>.
+    /// </summary>
+    /// <param name="database">The database name.</param>
+    /// <returns>The constructed database schema.</returns>
     public DatabaseSchema Build(string database) => _schemaBuilder.Build(database);
 
     public MaterializedViewBuilder MaterializedView(string viewName) =>
@@ -39,8 +47,9 @@ public partial class TableBuilder<T> where T : class
     public DictionaryBuilder Dictionary(string dictionaryName) =>
         _schemaBuilder.Dictionary(dictionaryName);
 
-    // Engine methods
+    /// <summary>Configures the table to use the MergeTree engine.</summary>
     public TableBuilder<T> MergeTree() { _engineName = "MergeTree"; _rawEngine = null; return this; }
+    /// <summary>Configures the table to use the ReplacingMergeTree engine.</summary>
     public TableBuilder<T> ReplacingMergeTree(Expression<Func<T, object>>? versionColumn = null)
     {
         _engineName = "ReplacingMergeTree";
@@ -49,6 +58,7 @@ public partial class TableBuilder<T> where T : class
             _engineArgs = [GetMemberName(versionColumn)];
         return this;
     }
+    /// <summary>Configures the table to use the SummingMergeTree engine.</summary>
     public TableBuilder<T> SummingMergeTree(params Expression<Func<T, object>>[] sumColumns)
     {
         _engineName = "SummingMergeTree";
@@ -57,7 +67,9 @@ public partial class TableBuilder<T> where T : class
             _engineArgs = sumColumns.Select(GetMemberName).ToList();
         return this;
     }
+    /// <summary>Configures the table to use the AggregatingMergeTree engine.</summary>
     public TableBuilder<T> AggregatingMergeTree() { _engineName = "AggregatingMergeTree"; _rawEngine = null; return this; }
+    /// <summary>Configures the table to use the CollapsingMergeTree engine.</summary>
     public TableBuilder<T> CollapsingMergeTree(Expression<Func<T, object>> signColumn)
     {
         _engineName = "CollapsingMergeTree";
@@ -86,6 +98,7 @@ public partial class TableBuilder<T> where T : class
     public TableBuilder<T> TinyLog() { _engineName = "TinyLog"; _rawEngine = null; _engineArgs = null; return this; }
 
     // Special engines
+    /// <summary>Configures the table to use the Memory engine.</summary>
     public TableBuilder<T> Memory() { _engineName = "Memory"; _rawEngine = null; _engineArgs = null; return this; }
     public TableBuilder<T> Null() { _engineName = "Null"; _rawEngine = null; _engineArgs = null; return this; }
     public TableBuilder<T> SetEngine() { _engineName = "Set"; _rawEngine = null; _engineArgs = null; return this; }
@@ -228,7 +241,7 @@ public partial class TableBuilder<T> where T : class
     private static List<string> BuildReplicatedArgs(string? zooPath, string? replicaName) =>
         [zooPath ?? "/clickhouse/tables/{shard}/{database}/{table}", replicaName ?? "{replica}"];
 
-    // Structured engine overload (non-raw) — requires at least one arg to disambiguate from raw overload
+    /// <summary>Configures the table to use a named engine with explicit arguments.</summary>
     public TableBuilder<T> Engine(string engineName, string firstArg, params string[] moreArgs)
     {
         _engineName = engineName;
@@ -237,38 +250,48 @@ public partial class TableBuilder<T> where T : class
         return this;
     }
 
-    // Raw engine expression (backward-compatible)
+    /// <summary>Configures the table engine using a raw engine expression string.</summary>
     public TableBuilder<T> Engine(string engineExpression) { _rawEngine = engineExpression; return this; }
 
-    // Keys and partitioning
+    /// <summary>Sets the ORDER BY key for the table engine.</summary>
+    /// <param name="keySelector">Expression selecting one or more key columns.</param>
     public TableBuilder<T> OrderBy(Expression<Func<T, object>> keySelector)
     {
         _orderBy = GetMemberNames(keySelector);
         return this;
     }
+    /// <summary>Sets the PARTITION BY expression.</summary>
+    /// <param name="keySelector">Expression selecting one or more partition columns.</param>
     public TableBuilder<T> PartitionBy(Expression<Func<T, object>> keySelector)
     {
         _partitionBy = GetMemberNames(keySelector);
         return this;
     }
+    /// <summary>Partitions by month using toYYYYMM on the specified date column.</summary>
+    /// <param name="dateColumn">Expression selecting the date column.</param>
     public TableBuilder<T> PartitionByMonth(Expression<Func<T, object>> dateColumn)
     {
         _partitionBy = [$"toYYYYMM({GetMemberName(dateColumn)})"];
         return this;
     }
+    /// <summary>Sets the PRIMARY KEY for the table.</summary>
+    /// <param name="keySelector">Expression selecting one or more primary key columns.</param>
     public TableBuilder<T> PrimaryKey(Expression<Func<T, object>> keySelector)
     {
         var names = GetMemberNames(keySelector);
         _primaryKey = names.Count == 1 ? names[0] : $"({string.Join(", ", names)})";
         return this;
     }
+    /// <summary>Sets the SAMPLE BY expression.</summary>
+    /// <param name="keySelector">Expression selecting the sample key column.</param>
     public TableBuilder<T> SampleBy(Expression<Func<T, object>> keySelector)
     {
         _sampleBy = GetMemberName(keySelector);
         return this;
     }
 
-    // Column configuration
+    /// <summary>Returns a <see cref="ColumnBuilder{T}"/> for overriding the column derived from the specified property.</summary>
+    /// <param name="column">Expression selecting the property to configure.</param>
     public ColumnBuilder<T> Column(Expression<Func<T, object>> column)
     {
         var name = GetRawMemberName(column);
@@ -280,11 +303,26 @@ public partial class TableBuilder<T> where T : class
         return builder;
     }
 
-    // Table-level features
+    /// <summary>Adds a table-level TTL expression.</summary>
+    /// <param name="expression">The TTL expression.</param>
+    /// <param name="action">Optional TTL action (e.g. DELETE, TO DISK).</param>
     public TableBuilder<T> Ttl(string expression, string? action = null) { _ttls.Add(new TtlClause(expression, action)); return this; }
+    /// <summary>Adds a skipping index to the table.</summary>
+    /// <param name="name">The index name.</param>
+    /// <param name="expression">The index expression.</param>
+    /// <param name="type">The index type (e.g. minmax, set).</param>
+    /// <param name="granularity">The index granularity.</param>
     public TableBuilder<T> Index(string name, string expression, string type, int granularity) { _indexes.Add(new SkippingIndexDef(name, expression, type, granularity)); return this; }
+    /// <summary>Adds a projection to the table.</summary>
+    /// <param name="name">The projection name.</param>
+    /// <param name="selectQuery">The projection SELECT query.</param>
     public TableBuilder<T> Projection(string name, string selectQuery) { _projections.Add(new ProjectionDef(name, selectQuery)); return this; }
+    /// <summary>Adds a table engine setting.</summary>
+    /// <param name="key">The setting name.</param>
+    /// <param name="value">The setting value.</param>
     public TableBuilder<T> Setting(string key, string value) { _settings[key] = value; return this; }
+    /// <summary>Sets the table comment.</summary>
+    /// <param name="comment">The comment text.</param>
     public TableBuilder<T> Comment(string comment) { _comment = comment; return this; }
 
     internal TableSchema Build()

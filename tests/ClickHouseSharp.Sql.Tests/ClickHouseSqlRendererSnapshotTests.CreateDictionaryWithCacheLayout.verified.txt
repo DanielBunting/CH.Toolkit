@@ -1,0 +1,12 @@
+﻿CREATE DICTIONARY IF NOT EXISTS analytics.user_names
+(
+    user_id String,
+    name String DEFAULT 'unknown',
+    email String,
+    tier String INJECTIVE
+)
+PRIMARY KEY user_id
+SOURCE(CLICKHOUSE(HOST 'localhost' PORT '9000' DB 'analytics' TABLE 'users'))
+LIFETIME(MIN 300 MAX 600)
+LAYOUT(CACHE(SIZE_IN_CELLS 100000))
+COMMENT 'User lookup dictionary'

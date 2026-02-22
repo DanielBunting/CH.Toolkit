@@ -97,14 +97,14 @@ public class ClickHouseSqlRenderer : SqlVisitor<string>
             sb.Append($" {keyword} {col.Default.Expression}");
         }
 
+        if (col.Comment is not null)
+            sb.Append($" COMMENT '{EscapeString(col.Comment)}'");
+
         if (col.Codec is not null)
             sb.Append($" CODEC({col.Codec})");
 
         if (col.TtlExpression is not null)
             sb.Append($" TTL {col.TtlExpression}");
-
-        if (col.Comment is not null)
-            sb.Append($" COMMENT '{EscapeString(col.Comment)}'");
 
         return sb.ToString();
     }

@@ -61,4 +61,40 @@ public class MigrateCommandTests : IDisposable
 
         stderr.ToString().Should().Contain("--assembly is required");
     }
+
+    [Fact]
+    public void MigrateCommand_AssemblyOption_ParsesSuccessfully()
+    {
+        var connectionOption = new Option<string?>("--connection");
+        var databaseOption = new Option<string?>("--database");
+        var clusterOption = new Option<string?>("--cluster");
+
+        var cmd = ClickHouseSharp.Cli.Commands.MigrateCommand.Create(connectionOption, databaseOption, clusterOption);
+        var result = cmd.Parse("--assembly my-migrations.dll");
+
+        result.Errors.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task MigrateCommand_ConnectionFromConfig_NoConnectionError()
+    {
+        // Create a config file with a connection string
+        var configPath = Path.Combine(_tempDir, CliConfig.DefaultFileName);
+        var config = new CliConfig { ConnectionString = "Host=localhost;Port=8123", Database = "testdb" };
+        config.Save(configPath);
+
+        var stderr = new StringWriter();
+        Console.SetError(stderr);
+
+        var connectionOption = new Option<string?>("--connection");
+        var databaseOption = new Option<string?>("--database");
+        var clusterOption = new Option<string?>("--cluster");
+
+        var cmd = ClickHouseSharp.Cli.Commands.MigrateCommand.Create(connectionOption, databaseOption, clusterOption);
+        await cmd.Parse("").InvokeAsync();
+
+        // Should get "assembly required" error, not "No connection string"
+        stderr.ToString().Should().NotContain("No connection string");
+        stderr.ToString().Should().Contain("--assembly is required");
+    }
 }

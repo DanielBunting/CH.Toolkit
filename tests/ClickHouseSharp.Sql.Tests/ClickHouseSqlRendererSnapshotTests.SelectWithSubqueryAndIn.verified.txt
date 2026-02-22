@@ -1,0 +1,4 @@
+﻿SELECT *
+FROM analytics.events
+WHERE user_id NOT IN (SELECT user_id
+FROM analytics.banned_users)

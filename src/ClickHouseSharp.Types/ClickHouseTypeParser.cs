@@ -34,6 +34,7 @@ public static class ClickHouseTypeParser
             "Decimal" => ParseDecimal(ref reader),
             "SimpleAggregateFunction" => ParseSimpleAggregateFunction(ref reader),
             "AggregateFunction" => ParseAggregateFunction(ref reader),
+            "JSON" => ParseJson(ref reader),
             _ => throw new FormatException($"Unknown parameterized type: {name}")
         };
     }
@@ -62,6 +63,11 @@ public static class ClickHouseTypeParser
         "DateTime" => new ChDateTime(),
         "IPv4" => new ChIPv4(),
         "IPv6" => new ChIPv6(),
+        "Point" => new ChPoint(),
+        "Ring" => new ChRing(),
+        "Polygon" => new ChPolygon(),
+        "MultiPolygon" => new ChMultiPolygon(),
+        "JSON" => new ChJson(),
         _ => throw new FormatException($"Unknown type: {name}")
     };
 
@@ -218,6 +224,38 @@ public static class ClickHouseTypeParser
             argTypes.Add(ParseType(ref reader));
         reader.Consume(')');
         return (funcName, argTypes);
+    }
+
+    private static ChJson ParseJson(ref TypeReader reader)
+    {
+        int? maxDynamicTypes = null;
+        int? maxDynamicPaths = null;
+
+        reader.SkipWhitespace();
+        if (reader.TryConsume(')'))
+            return new ChJson();
+
+        do
+        {
+            reader.SkipWhitespace();
+            var key = reader.ReadIdentifier();
+            reader.Consume('=');
+            var value = reader.ReadInt();
+            switch (key)
+            {
+                case "max_dynamic_types":
+                    maxDynamicTypes = value;
+                    break;
+                case "max_dynamic_paths":
+                    maxDynamicPaths = value;
+                    break;
+                default:
+                    throw new FormatException($"Unknown JSON parameter: {key}");
+            }
+        } while (reader.TryConsumeComma());
+
+        reader.Consume(')');
+        return new ChJson(maxDynamicTypes, maxDynamicPaths);
     }
 
     private ref struct TypeReader

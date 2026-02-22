@@ -24,6 +24,11 @@ public class ClickHouseTypeParserTests
     [InlineData("DateTime")]
     [InlineData("IPv4")]
     [InlineData("IPv6")]
+    [InlineData("Point")]
+    [InlineData("Ring")]
+    [InlineData("Polygon")]
+    [InlineData("MultiPolygon")]
+    [InlineData("JSON")]
     public void Parse_Primitive_RoundTrips(string typeString)
     {
         var parsed = ClickHouseTypeParser.Parse(typeString);
@@ -119,4 +124,34 @@ public class ClickHouseTypeParserTests
     public void Parse_Enum8_NegativeValues() =>
         ClickHouseTypeParser.Parse("Enum8('neg' = -1, 'pos' = 1)")
             .Should().Be(new ChEnum8([("neg", -1), ("pos", 1)]));
+
+    [Fact]
+    public void Parse_Json_Simple() =>
+        ClickHouseTypeParser.Parse("JSON").Should().Be(new ChJson());
+
+    [Fact]
+    public void Parse_Json_WithMaxDynamicTypes() =>
+        ClickHouseTypeParser.Parse("JSON(max_dynamic_types=8)")
+            .Should().Be(new ChJson(MaxDynamicTypes: 8));
+
+    [Fact]
+    public void Parse_Json_WithBothParams() =>
+        ClickHouseTypeParser.Parse("JSON(max_dynamic_types=8, max_dynamic_paths=256)")
+            .Should().Be(new ChJson(MaxDynamicTypes: 8, MaxDynamicPaths: 256));
+
+    [Theory]
+    [InlineData("JSON")]
+    [InlineData("JSON(max_dynamic_types=8)")]
+    [InlineData("JSON(max_dynamic_types=8, max_dynamic_paths=256)")]
+    [InlineData("Point")]
+    [InlineData("Ring")]
+    [InlineData("Polygon")]
+    [InlineData("MultiPolygon")]
+    public void Parse_NewTypes_RoundTrip(string typeString)
+    {
+        var parsed = ClickHouseTypeParser.Parse(typeString);
+        var sql = parsed.ToSql();
+        var reparsed = ClickHouseTypeParser.Parse(sql);
+        reparsed.Should().Be(parsed);
+    }
 }

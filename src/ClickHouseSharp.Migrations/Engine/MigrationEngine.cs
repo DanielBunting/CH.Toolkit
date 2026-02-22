@@ -7,11 +7,18 @@ using ClickHouseSharp.Migrations.Runner;
 
 namespace ClickHouseSharp.Migrations.Engine;
 
+/// <summary>
+/// Orchestrates schema diffing, migration code generation, and migration execution against a ClickHouse database.
+/// </summary>
 public class MigrationEngine
 {
     private readonly MigrationEngineOptions _options;
     private readonly ILogger<MigrationEngine> _logger;
 
+    /// <summary>
+    /// Creates a new migration engine with the specified options.
+    /// </summary>
+    /// <param name="options">Configuration options for the engine.</param>
     public MigrationEngine(MigrationEngineOptions options)
     {
         _options = options;
@@ -32,6 +39,12 @@ public class MigrationEngine
         return builder.ConnectionString;
     }
 
+    /// <summary>
+    /// Compares the desired schema against the current database schema and returns the operations needed to reconcile them.
+    /// </summary>
+    /// <param name="desiredSchema">The target database schema.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The list of schema operations needed to reach the desired state.</returns>
     public async Task<IReadOnlyList<SchemaOperation>> DiffAsync(
         DatabaseSchema desiredSchema,
         CancellationToken ct = default)
@@ -57,6 +70,12 @@ public class MigrationEngine
         return differ.Diff(desiredSchema, currentSchema);
     }
 
+    /// <summary>
+    /// Generates C# migration source files from the provided schema operations.
+    /// </summary>
+    /// <param name="name">The migration name.</param>
+    /// <param name="operations">The schema operations to include in the migration.</param>
+    /// <returns>The generated migration source files.</returns>
     public GeneratedMigrationSet GenerateMigration(
         string name,
         IReadOnlyList<SchemaOperation> operations)
@@ -68,6 +87,12 @@ public class MigrationEngine
         return generator.GenerateMigrationSet(name, migrationId, operations, ddlOptions);
     }
 
+    /// <summary>
+    /// Applies the given migrations to the database, skipping any that have already been applied.
+    /// </summary>
+    /// <param name="migrations">The migrations to apply.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The result containing applied and skipped migration details.</returns>
     public async Task<MigrationResult> MigrateAsync(
         IReadOnlyList<MigrationBase> migrations,
         CancellationToken ct = default)
@@ -101,6 +126,12 @@ public class MigrationEngine
         return result;
     }
 
+    /// <summary>
+    /// Returns the list of migrations that have not yet been applied.
+    /// </summary>
+    /// <param name="migrations">All known migrations.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The pending migrations.</returns>
     public async Task<IReadOnlyList<MigrationInfo>> GetPendingAsync(
         IReadOnlyList<MigrationBase> migrations,
         CancellationToken ct = default)

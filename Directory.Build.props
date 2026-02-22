@@ -5,5 +5,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)/VERSION').Trim())</Version>
+    <Authors>Daniel Bunting</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/DanielBunting/ClickhouseSharp</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/DanielBunting/ClickhouseSharp</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)/README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
 </Project>
