@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/CH.Toolkit/CH.Toolkit.csproj" />
+    <ProjectReference Include="../../src/CH.Toolkit.Data/CH.Toolkit.Data.csproj" />
+    <ProjectReference Include="../../src/CH.Toolkit.DependencyInjection/CH.Toolkit.DependencyInjection.csproj" />
+  </ItemGroup>
+</Project>

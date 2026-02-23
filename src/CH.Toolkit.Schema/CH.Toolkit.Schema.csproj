@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <Description>ClickHouse schema model and DDL compiler. Defines table, column, engine, materialized view, and dictionary schemas with compilation to SQL.</Description>
+    <PackageTags>clickhouse;schema;ddl;database</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../CH.Toolkit.Types/CH.Toolkit.Types.csproj" />
+    <ProjectReference Include="../CH.Toolkit.Sql/CH.Toolkit.Sql.csproj" />
+  </ItemGroup>
+</Project>

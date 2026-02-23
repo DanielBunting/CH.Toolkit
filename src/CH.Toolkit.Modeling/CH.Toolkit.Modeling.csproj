@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <Description>Fluent SchemaBuilder API for defining ClickHouse schemas from C# POCOs. Supports all MergeTree engines, column overrides, materialized views, and dictionaries.</Description>
+    <PackageTags>clickhouse;schema;fluent-api;modeling</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../CH.Toolkit.Query/CH.Toolkit.Query.csproj" />
+    <ProjectReference Include="../CH.Toolkit.Schema/CH.Toolkit.Schema.csproj" />
+    <ProjectReference Include="../CH.Toolkit.Types/CH.Toolkit.Types.csproj" />
+  </ItemGroup>
+</Project>

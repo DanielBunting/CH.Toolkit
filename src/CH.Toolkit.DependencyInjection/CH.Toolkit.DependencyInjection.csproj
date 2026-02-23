@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <Description>ASP.NET Core dependency injection extensions for CH.Toolkit. Register MigrationEngine and optionally auto-apply migrations on startup.</Description>
+    <PackageTags>clickhouse;dependency-injection;aspnetcore</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../CH.Toolkit.Migrations/CH.Toolkit.Migrations.csproj" />
+    <ProjectReference Include="../CH.Toolkit.Data/CH.Toolkit.Data.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="ClickHouse.Driver" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+</Project>

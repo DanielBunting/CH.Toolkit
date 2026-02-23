@@ -1,0 +1,5 @@
+﻿SELECT id, name, 'active' AS source
+FROM `default`.active_users
+UNION ALL
+SELECT id, name, 'archived' AS source
+FROM `default`.archived_users

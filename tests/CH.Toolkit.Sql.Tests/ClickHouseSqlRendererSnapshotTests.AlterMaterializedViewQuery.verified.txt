@@ -1,0 +1,1 @@
+﻿ALTER TABLE analytics.hourly_events ON CLUSTER 'main_cluster' MODIFY QUERY SELECT toStartOfHour(created_at) AS hour, event_type, count() AS cnt, uniq(user_id) AS users FROM analytics.events GROUP BY hour, event_type

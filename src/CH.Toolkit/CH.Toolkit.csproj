@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <Description>ClickHouse schema modeling, migrations, and query building for .NET. Meta-package that includes Types, Sql, Schema, Modeling, Query, Introspection, and Migrations.</Description>
+    <PackageTags>clickhouse;database;migrations;schema;query;linq;orm</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../CH.Toolkit.Types/CH.Toolkit.Types.csproj" />
+    <ProjectReference Include="../CH.Toolkit.Sql/CH.Toolkit.Sql.csproj" />
+    <ProjectReference Include="../CH.Toolkit.Schema/CH.Toolkit.Schema.csproj" />
+    <ProjectReference Include="../CH.Toolkit.Modeling/CH.Toolkit.Modeling.csproj" />
+    <ProjectReference Include="../CH.Toolkit.Query/CH.Toolkit.Query.csproj" />
+    <ProjectReference Include="../CH.Toolkit.Introspection/CH.Toolkit.Introspection.csproj" />
+    <ProjectReference Include="../CH.Toolkit.Migrations/CH.Toolkit.Migrations.csproj" />
+    <ProjectReference Include="../CH.Toolkit.Data/CH.Toolkit.Data.csproj" />
+  </ItemGroup>
+</Project>

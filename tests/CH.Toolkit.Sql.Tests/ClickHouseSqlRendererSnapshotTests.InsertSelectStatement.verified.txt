@@ -1,0 +1,4 @@
+﻿INSERT INTO production.users (id, name, imported_at)
+SELECT id, name, now() AS imported_at
+FROM staging.users
+WHERE (active = 1)

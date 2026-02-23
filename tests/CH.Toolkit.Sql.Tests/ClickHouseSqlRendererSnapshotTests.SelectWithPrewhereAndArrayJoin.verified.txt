@@ -1,0 +1,5 @@
+﻿SELECT id, tag
+FROM analytics.events
+LEFT ARRAY JOIN tags
+PREWHERE (created_at > '2024-01-01')
+WHERE (event_type = 'click')

@@ -1,0 +1,8 @@
+﻿CREATE TABLE `default`.deduped
+(
+    id UInt64,
+    data String,
+    version UInt32
+)
+ENGINE = ReplacingMergeTree(version)
+ORDER BY (id)

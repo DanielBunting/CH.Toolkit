@@ -1,0 +1,1 @@
+﻿DROP TABLE IF EXISTS analytics.old_events ON CLUSTER 'main_cluster'

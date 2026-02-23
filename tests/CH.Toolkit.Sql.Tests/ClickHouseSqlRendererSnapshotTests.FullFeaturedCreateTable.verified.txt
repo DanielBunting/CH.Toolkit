@@ -1,0 +1,23 @@
+﻿CREATE TABLE IF NOT EXISTS analytics.events ON CLUSTER 'main_cluster'
+(
+    id UInt64,
+    event_type LowCardinality(String),
+    user_id UInt32,
+    payload String CODEC(ZSTD(3)),
+    created_at DateTime('UTC') DEFAULT now() COMMENT 'Event timestamp',
+    metadata Map(String, String),
+    tags Array(String),
+    computed_value Float64 MATERIALIZED length(payload),
+    expired_at DateTime TTL created_at + INTERVAL 90 DAY,
+    INDEX idx_user user_id TYPE minmax GRANULARITY 4,
+    INDEX idx_payload payload TYPE tokenbf_v1(10240, 3, 0) GRANULARITY 2,
+    PROJECTION proj_by_user (SELECT user_id, count() GROUP BY user_id)
+)
+ENGINE = MergeTree()
+ORDER BY (event_type, created_at, id)
+PARTITION BY (toYYYYMM(created_at))
+PRIMARY KEY event_type, created_at
+SAMPLE BY id
+TTL created_at + INTERVAL 365 DAY DELETE
+SETTINGS index_granularity = 8192, min_bytes_for_wide_part = 0
+COMMENT 'Main event tracking table'
