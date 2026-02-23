@@ -5,7 +5,11 @@ on:
     branches: [main, DB/initial-release]
 
 jobs:
+  build-and-test:
+    uses: ./.github/workflows/build-and-test.yml
+
   publish:
+    needs: build-and-test
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -53,9 +57,6 @@ jobs:
 
       - name: Build
         run: dotnet build CH.Toolkit.sln -c Release /p:Version=${{ steps.version.outputs.full_version }}
-
-      - name: Test
-        run: dotnet test CH.Toolkit.sln -c Release --filter "FullyQualifiedName!~IntegrationTests" --no-build
 
       - name: Pack
         run: |

@@ -1,9 +1,10 @@
-name: CI
+name: Build and Test
 
 on:
   push:
     branches: [main, DB/initial-release]
   pull_request:
+  workflow_call:
 
 jobs:
   build-and-test:
