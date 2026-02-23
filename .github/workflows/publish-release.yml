@@ -1,0 +1,90 @@
+name: Release to NuGet
+
+on:
+  workflow_dispatch:
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Read version
+        id: version
+        run: |
+          VERSION=$(cat VERSION | tr -d '[:space:]')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION"
+
+      - name: Build
+        run: dotnet build CH.Toolkit.sln -c Release /p:Version=${{ steps.version.outputs.version }}
+
+      - name: Test
+        run: dotnet test CH.Toolkit.sln -c Release --filter "FullyQualifiedName!~IntegrationTests" --no-build
+
+      - name: Pack
+        run: |
+          VERSION=${{ steps.version.outputs.version }}
+          PROJECTS=(
+            src/CH.Toolkit.Types/CH.Toolkit.Types.csproj
+            src/CH.Toolkit.Sql/CH.Toolkit.Sql.csproj
+            src/CH.Toolkit.Schema/CH.Toolkit.Schema.csproj
+            src/CH.Toolkit.Query/CH.Toolkit.Query.csproj
+            src/CH.Toolkit.Data/CH.Toolkit.Data.csproj
+            src/CH.Toolkit.Modeling/CH.Toolkit.Modeling.csproj
+            src/CH.Toolkit.Introspection/CH.Toolkit.Introspection.csproj
+            src/CH.Toolkit.Migrations/CH.Toolkit.Migrations.csproj
+            src/CH.Toolkit.Cli/CH.Toolkit.Cli.csproj
+            src/CH.Toolkit.DependencyInjection/CH.Toolkit.DependencyInjection.csproj
+            src/CH.Toolkit/CH.Toolkit.csproj
+          )
+          for proj in "${PROJECTS[@]}"; do
+            dotnet pack "$proj" -c Release /p:Version=$VERSION -o ./nupkgs --no-build
+          done
+
+      - name: Push to NuGet
+        run: |
+          VERSION=${{ steps.version.outputs.version }}
+          PACKAGES=(
+            CH.Toolkit.Types
+            CH.Toolkit.Sql
+            CH.Toolkit.Schema
+            CH.Toolkit.Query
+            CH.Toolkit.Data
+            CH.Toolkit.Modeling
+            CH.Toolkit.Introspection
+            CH.Toolkit.Migrations
+            CH.Toolkit.Cli
+            CH.Toolkit.DependencyInjection
+            CH.Toolkit
+          )
+          for pkg in "${PACKAGES[@]}"; do
+            echo "Pushing $pkg.$VERSION.nupkg"
+            dotnet nuget push "./nupkgs/$pkg.$VERSION.nupkg" \
+              --api-key ${{ secrets.NUGET_API_KEY }} \
+              --source https://api.nuget.org/v3/index.json \
+              --skip-duplicate
+          done
+
+      - name: Create git tag
+        run: |
+          VERSION=${{ steps.version.outputs.version }}
+          git tag "v$VERSION"
+          git push origin "v$VERSION"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=${{ steps.version.outputs.version }}
+          gh release create "v$VERSION" \
+            --title "v$VERSION" \
+            --generate-notes

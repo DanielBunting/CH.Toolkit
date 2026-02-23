@@ -1,0 +1,103 @@
+name: Publish Prerelease to NuGet
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    uses: ./.github/workflows/build-and-test.yml
+
+  publish:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Compute version
+        id: version
+        run: |
+          git fetch --tags
+          VERSION=$(cat VERSION | tr -d '[:space:]')
+          if git rev-parse "v$VERSION" >/dev/null 2>&1; then
+            echo "Tag v$VERSION exists — bumping patch version"
+            IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION"
+            PATCH=$((PATCH + 1))
+            VERSION="$MAJOR.$MINOR.$PATCH"
+            echo "$VERSION" > VERSION
+          else
+            echo "Tag v$VERSION does not exist — keeping current version"
+          fi
+          FULL_VERSION="${VERSION}-preview.${{ github.run_number }}"
+          echo "full_version=$FULL_VERSION" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Version: $FULL_VERSION"
+
+      - name: Commit version bump
+        run: |
+          if git diff --quiet VERSION; then
+            echo "VERSION unchanged, skipping commit"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add VERSION
+            git commit -m "Bump version to $(cat VERSION) [skip ci]"
+            git push
+          fi
+
+      - name: Build
+        run: dotnet build CH.Toolkit.sln -c Release /p:Version=${{ steps.version.outputs.full_version }}
+
+      - name: Pack
+        run: |
+          VERSION=${{ steps.version.outputs.full_version }}
+          PROJECTS=(
+            src/CH.Toolkit.Types/CH.Toolkit.Types.csproj
+            src/CH.Toolkit.Sql/CH.Toolkit.Sql.csproj
+            src/CH.Toolkit.Schema/CH.Toolkit.Schema.csproj
+            src/CH.Toolkit.Query/CH.Toolkit.Query.csproj
+            src/CH.Toolkit.Data/CH.Toolkit.Data.csproj
+            src/CH.Toolkit.Modeling/CH.Toolkit.Modeling.csproj
+            src/CH.Toolkit.Introspection/CH.Toolkit.Introspection.csproj
+            src/CH.Toolkit.Migrations/CH.Toolkit.Migrations.csproj
+            src/CH.Toolkit.Cli/CH.Toolkit.Cli.csproj
+            src/CH.Toolkit.DependencyInjection/CH.Toolkit.DependencyInjection.csproj
+            src/CH.Toolkit/CH.Toolkit.csproj
+          )
+          for proj in "${PROJECTS[@]}"; do
+            dotnet pack "$proj" -c Release /p:Version=$VERSION -o ./nupkgs --no-build
+          done
+
+      - name: Push to NuGet
+        run: |
+          VERSION=${{ steps.version.outputs.full_version }}
+          PACKAGES=(
+            CH.Toolkit.Types
+            CH.Toolkit.Sql
+            CH.Toolkit.Schema
+            CH.Toolkit.Query
+            CH.Toolkit.Data
+            CH.Toolkit.Modeling
+            CH.Toolkit.Introspection
+            CH.Toolkit.Migrations
+            CH.Toolkit.Cli
+            CH.Toolkit.DependencyInjection
+            CH.Toolkit
+          )
+          for pkg in "${PACKAGES[@]}"; do
+            echo "Pushing $pkg.$VERSION.nupkg"
+            dotnet nuget push "./nupkgs/$pkg.$VERSION.nupkg" \
+              --api-key ${{ secrets.NUGET_API_KEY }} \
+              --source https://api.nuget.org/v3/index.json \
+              --skip-duplicate
+          done
