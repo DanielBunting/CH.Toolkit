@@ -3,7 +3,7 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
     <PackAsTool>true</PackAsTool>
-    <ToolCommandName>ch-toolkit</ToolCommandName>
+    <ToolCommandName>ch</ToolCommandName>
     <Description>CLI tool for CH.Toolkit migrations. Commands: init, add-migration, migrate, status, sql, scaffold.</Description>
     <PackageTags>clickhouse;cli;migrations;dotnet-tool</PackageTags>
   </PropertyGroup>
