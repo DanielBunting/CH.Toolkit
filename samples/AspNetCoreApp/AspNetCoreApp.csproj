@@ -4,8 +4,8 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/ClickHouseSharp/ClickHouseSharp.csproj" />
-    <ProjectReference Include="../../src/ClickHouseSharp.Data/ClickHouseSharp.Data.csproj" />
-    <ProjectReference Include="../../src/ClickHouseSharp.DependencyInjection/ClickHouseSharp.DependencyInjection.csproj" />
+    <ProjectReference Include="../../src/CH.Toolkit/CH.Toolkit.csproj" />
+    <ProjectReference Include="../../src/CH.Toolkit.Data/CH.Toolkit.Data.csproj" />
+    <ProjectReference Include="../../src/CH.Toolkit.DependencyInjection/CH.Toolkit.DependencyInjection.csproj" />
   </ItemGroup>
 </Project>

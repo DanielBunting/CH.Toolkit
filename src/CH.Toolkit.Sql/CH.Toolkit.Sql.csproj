@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <Description>SQL AST and ClickHouse SQL renderer. Provides a type-safe AST for generating ClickHouse-compatible DDL and DML statements.</Description>
+    <PackageTags>clickhouse;sql;ast;sql-generation</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../CH.Toolkit.Types/CH.Toolkit.Types.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CH.Toolkit.Sql.Tests" />
+  </ItemGroup>
+</Project>

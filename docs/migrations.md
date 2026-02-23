@@ -1,6 +1,6 @@
 # Migration Workflow
 
-ClickHouseSharp provides auto-diffing migrations with safety policies, distributed locking, checksum validation, and lifecycle hooks.
+CH.Toolkit provides auto-diffing migrations with safety policies, distributed locking, checksum validation, and lifecycle hooks.
 
 ## End-to-End Walkthrough
 

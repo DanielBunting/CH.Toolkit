@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <Description>LINQ query provider and fluent query builder for ClickHouse. Supports PREWHERE, FINAL, SAMPLE, LIMIT BY, CTEs, joins, and ClickHouse-specific functions.</Description>
+    <PackageTags>clickhouse;linq;query;query-builder</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../CH.Toolkit.Sql/CH.Toolkit.Sql.csproj" />
+    <ProjectReference Include="../CH.Toolkit.Types/CH.Toolkit.Types.csproj" />
+  </ItemGroup>
+</Project>

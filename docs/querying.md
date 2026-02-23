@@ -1,6 +1,6 @@
 # Query Builder Guide
 
-ClickHouseSharp provides two query APIs: a **LINQ provider** (`IClickHouseQueryable<T>`) for type-safe queries, and a **fluent builder** (`FluentQueryBuilder`) for string-based composition. Both render to the same SQL AST and support all ClickHouse-specific query features.
+CH.Toolkit provides two query APIs: a **LINQ provider** (`IClickHouseQueryable<T>`) for type-safe queries, and a **fluent builder** (`FluentQueryBuilder`) for string-based composition. Both render to the same SQL AST and support all ClickHouse-specific query features.
 
 ## LINQ vs Fluent: Quick Comparison
 

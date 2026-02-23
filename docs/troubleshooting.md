@@ -171,14 +171,14 @@ LockOptions = new MigrationLockOptions
 
 ```bash
 # Make sure Docker is running first
-dotnet test tests/ClickHouseSharp.IntegrationTests/ClickHouseSharp.IntegrationTests.csproj
+dotnet test tests/CH.Toolkit.IntegrationTests/CH.Toolkit.IntegrationTests.csproj
 ```
 
 Integration tests are excluded from the default test filter:
 
 ```bash
 # This skips integration tests
-dotnet test ClickHouseSharp.sln --filter "FullyQualifiedName!~IntegrationTests"
+dotnet test CH.Toolkit.sln --filter "FullyQualifiedName!~IntegrationTests"
 ```
 
 ## Multi-Targeting Issues

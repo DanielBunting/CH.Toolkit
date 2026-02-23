@@ -1,6 +1,6 @@
 # ClickHouse Type System
 
-ClickHouseSharp models every ClickHouse type as an immutable C# record inheriting from `ClickHouseType`. Types can be composed (e.g., `Nullable(Array(String))`), parsed from strings, and mapped bidirectionally between CLR and ClickHouse.
+CH.Toolkit models every ClickHouse type as an immutable C# record inheriting from `ClickHouseType`. Types can be composed (e.g., `Nullable(Array(String))`), parsed from strings, and mapped bidirectionally between CLR and ClickHouse.
 
 ## Type Reference
 

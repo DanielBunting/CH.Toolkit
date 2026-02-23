@@ -1,4 +1,4 @@
-using ClickHouseSharp.Migrations;
+using CH.Toolkit.Migrations;
 
 namespace CustomMigrations.Migrations;
 

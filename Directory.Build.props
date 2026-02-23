@@ -7,8 +7,8 @@
     <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)/VERSION').Trim())</Version>
     <Authors>Daniel Bunting</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/DanielBunting/ClickhouseSharp</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/DanielBunting/ClickhouseSharp</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/DanielBunting/CH.Toolkit</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/DanielBunting/CH.Toolkit</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>

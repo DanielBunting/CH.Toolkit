@@ -1,6 +1,6 @@
 # ClickHouse-Specific Patterns
 
-This guide covers ClickHouse features that ClickHouseSharp supports through its schema modeling and DDL compilation.
+This guide covers ClickHouse features that CH.Toolkit supports through its schema modeling and DDL compilation.
 
 ## Engine Selection
 

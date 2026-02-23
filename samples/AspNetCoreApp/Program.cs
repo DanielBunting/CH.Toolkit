@@ -1,7 +1,7 @@
 using AspNetCoreApp;
-using ClickHouseSharp.Data;
-using ClickHouseSharp.DependencyInjection;
-using ClickHouseSharp.Query;
+using CH.Toolkit.Data;
+using CH.Toolkit.DependencyInjection;
+using CH.Toolkit.Query;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,13 +11,13 @@ var connectionString = builder.Configuration["ClickHouse:ConnectionString"]
 var database = builder.Configuration["ClickHouse:Database"] ?? "analytics";
 
 // Register MigrationEngine for schema diffing and migration execution.
-builder.Services.AddClickHouseSharp(connectionString, database);
+builder.Services.AddClickHouse(connectionString, database);
 
 // Register ClickHouseContext as a scoped service for data access.
 builder.Services.AddClickHouseContext(connectionString, database);
 
 // Automatically apply pending migrations when the application starts.
-builder.Services.AddClickHouseSharpMigrateOnStartup();
+builder.Services.AddClickHouseMigrateOnStartup();
 
 var app = builder.Build();
 

@@ -1,7 +1,7 @@
-# ClickHouseSharp
+# CH.Toolkit
 
-[![CI](https://github.com/DanielBunting/ClickhouseSharp/actions/workflows/ci.yml/badge.svg)](https://github.com/DanielBunting/ClickhouseSharp/actions/workflows/ci.yml)
-[![NuGet](https://img.shields.io/nuget/v/ClickHouseSharp.svg)](https://www.nuget.org/packages/ClickHouseSharp)
+[![CI](https://github.com/DanielBunting/CH.Toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/DanielBunting/CH.Toolkit/actions/workflows/ci.yml)
+[![NuGet](https://img.shields.io/nuget/v/CH.Toolkit.svg)](https://www.nuget.org/packages/CH.Toolkit)
 
 A typed, layered .NET library for ClickHouse -- schema modeling, migrations, querying, and more.
 
@@ -43,7 +43,7 @@ public class Event
 ### 2. Build a schema
 
 ```csharp
-using ClickHouseSharp.Modeling;
+using CH.Toolkit.Modeling;
 
 var schema = new SchemaBuilder()
     .Table<Event>()
@@ -56,7 +56,7 @@ var schema = new SchemaBuilder()
 ### 3. Run migrations
 
 ```csharp
-using ClickHouseSharp.Migrations.Engine;
+using CH.Toolkit.Migrations.Engine;
 
 var engine = new MigrationEngine(new MigrationEngineOptions
 {
@@ -70,7 +70,7 @@ await engine.MigrateAsync(migrationsAssembly);
 ### 4. Query with ClickHouseContext
 
 ```csharp
-using ClickHouseSharp.Data;
+using CH.Toolkit.Data;
 
 await using var ctx = new ClickHouseContext(new ClickHouseContextOptions
 {
@@ -96,24 +96,24 @@ var results = await ctx.QueryAsync<Event>(
 
 | Package | Description | Dependencies |
 |---------|-------------|--------------|
-| `ClickHouseSharp.Types` | Type system (40+ ClickHouse types) | none |
-| `ClickHouseSharp.Sql` | SQL AST + ClickHouse renderer | Types |
-| `ClickHouseSharp.Schema` | Schema model + DDL compiler | Types, Sql |
-| `ClickHouseSharp.Modeling` | Fluent schema builder | Schema, Query, Types |
-| `ClickHouseSharp.Query` | LINQ/fluent query builder | Sql, Types |
-| `ClickHouseSharp.Data` | Context + typed sets | Query |
-| `ClickHouseSharp.Introspection` | Schema introspection from live DB | Schema, Types, Sql |
-| `ClickHouseSharp.Migrations` | Differ, codegen, runner | Schema, Sql, Introspection, Types |
-| `ClickHouseSharp.Cli` | CLI tool | Introspection, Migrations |
-| `ClickHouseSharp.DependencyInjection` | DI extensions | Migrations |
-| `ClickHouseSharp` | Meta-package (all above) | all |
+| `CH.Toolkit.Types` | Type system (40+ ClickHouse types) | none |
+| `CH.Toolkit.Sql` | SQL AST + ClickHouse renderer | Types |
+| `CH.Toolkit.Schema` | Schema model + DDL compiler | Types, Sql |
+| `CH.Toolkit.Modeling` | Fluent schema builder | Schema, Query, Types |
+| `CH.Toolkit.Query` | LINQ/fluent query builder | Sql, Types |
+| `CH.Toolkit.Data` | Context + typed sets | Query |
+| `CH.Toolkit.Introspection` | Schema introspection from live DB | Schema, Types, Sql |
+| `CH.Toolkit.Migrations` | Differ, codegen, runner | Schema, Sql, Introspection, Types |
+| `CH.Toolkit.Cli` | CLI tool | Introspection, Migrations |
+| `CH.Toolkit.DependencyInjection` | DI extensions | Migrations |
+| `CH.Toolkit` | Meta-package (all above) | all |
 
 ## CLI Tool
 
 Install globally:
 
 ```bash
-dotnet tool install -g ClickHouseSharp.Cli
+dotnet tool install -g CH.Toolkit.Cli
 ```
 
 Commands:
@@ -132,9 +132,9 @@ Global options: `--connection`, `--database`, `--cluster`
 ## ASP.NET Core Integration
 
 ```csharp
-using ClickHouseSharp.DependencyInjection;
+using CH.Toolkit.DependencyInjection;
 
-builder.Services.AddClickHouseSharp(
+builder.Services.AddClickHouse(
     connectionString: "Host=localhost;Port=9000",
     database: "analytics");
 
@@ -144,14 +144,14 @@ builder.Services.AddClickHouseContext(
     database: "analytics");
 
 // Auto-migrate on startup
-builder.Services.AddClickHouseSharpMigrateOnStartup(
+builder.Services.AddClickHouseMigrateOnStartup(
     migrationsAssembly: typeof(Program).Assembly);
 ```
 
 Or configure with full options:
 
 ```csharp
-builder.Services.AddClickHouseSharp(new MigrationEngineOptions
+builder.Services.AddClickHouse(new MigrationEngineOptions
 {
     ConnectionString = "Host=localhost;Port=9000",
     Database = "analytics",
@@ -162,14 +162,14 @@ builder.Services.AddClickHouseSharp(new MigrationEngineOptions
 ## Building from Source
 
 ```bash
-dotnet build ClickHouseSharp.sln
-dotnet test ClickHouseSharp.sln --filter "FullyQualifiedName!~IntegrationTests"
+dotnet build CH.Toolkit.sln
+dotnet test CH.Toolkit.sln --filter "FullyQualifiedName!~IntegrationTests"
 ```
 
 Integration tests require Docker:
 
 ```bash
-dotnet test tests/ClickHouseSharp.IntegrationTests/ClickHouseSharp.IntegrationTests.csproj
+dotnet test tests/CH.Toolkit.IntegrationTests/CH.Toolkit.IntegrationTests.csproj
 ```
 
 ## License

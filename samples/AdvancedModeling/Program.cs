@@ -1,8 +1,8 @@
 using AdvancedModeling;
-using ClickHouseSharp.Modeling;
-using ClickHouseSharp.Schema;
-using ClickHouseSharp.Sql;
-using ClickHouseSharp.Types;
+using CH.Toolkit.Modeling;
+using CH.Toolkit.Schema;
+using CH.Toolkit.Sql;
+using CH.Toolkit.Types;
 
 const string database = "analytics";
 var renderer = new ClickHouseSqlRenderer();

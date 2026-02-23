@@ -1,23 +1,23 @@
 # Architecture & Design
 
-This document describes the internal architecture of ClickHouseSharp, its package layering, data flow, and core design patterns.
+This document describes the internal architecture of CH.Toolkit, its package layering, data flow, and core design patterns.
 
 ## Package Dependency Diagram
 
 ```
-                    ClickHouseSharp.Types (no deps)
+                    CH.Toolkit.Types (no deps)
                          |
-                    ClickHouseSharp.Sql (-> Types)
+                    CH.Toolkit.Sql (-> Types)
                          |
-                    ClickHouseSharp.Schema (-> Types, Sql)
+                    CH.Toolkit.Schema (-> Types, Sql)
                     /         |           \
-    ClickHouseSharp.Query   ClickHouseSharp.Modeling   ClickHouseSharp.Introspection
+    CH.Toolkit.Query   CH.Toolkit.Modeling   CH.Toolkit.Introspection
        (-> Sql, Types)     (-> Schema, Query, Types)   (-> Schema, Types, Sql + ClickHouse.Driver)
                     \         |           /
-               ClickHouseSharp.Migrations
+               CH.Toolkit.Migrations
                (-> Schema, Sql, Introspection, Types + Microsoft.CodeAnalysis.CSharp)
                     /                   \
-    ClickHouseSharp.Cli          ClickHouseSharp.DependencyInjection
+    CH.Toolkit.Cli          CH.Toolkit.DependencyInjection
     (-> Introspection,           (-> Migrations + MS.Extensions.DI)
      Migrations +
      System.CommandLine)

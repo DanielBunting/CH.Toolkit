@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>ch-toolkit</ToolCommandName>
+    <Description>CLI tool for CH.Toolkit migrations. Commands: init, add-migration, migrate, status, sql, scaffold.</Description>
+    <PackageTags>clickhouse;cli;migrations;dotnet-tool</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../CH.Toolkit.Introspection/CH.Toolkit.Introspection.csproj" />
+    <ProjectReference Include="../CH.Toolkit.Migrations/CH.Toolkit.Migrations.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+    <PackageReference Include="ClickHouse.Driver" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CH.Toolkit.Cli.Tests" />
+  </ItemGroup>
+</Project>

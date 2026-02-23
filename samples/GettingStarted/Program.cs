@@ -1,15 +1,15 @@
 using System.Data.Common;
 using ClickHouse.Driver.ADO;
-using ClickHouseSharp.Data;
-using ClickHouseSharp.Migrations.Engine;
-using ClickHouseSharp.Modeling;
-using ClickHouseSharp.Query;
-using ClickHouseSharp.Schema;
-using ClickHouseSharp.Sql;
+using CH.Toolkit.Data;
+using CH.Toolkit.Migrations.Engine;
+using CH.Toolkit.Modeling;
+using CH.Toolkit.Query;
+using CH.Toolkit.Schema;
+using CH.Toolkit.Sql;
 using GettingStarted;
 
 // ---------------------------------------------------------------------------
-// ClickHouseSharp Getting Started Sample
+// CH.Toolkit Getting Started Sample
 //
 // This sample demonstrates the basic end-to-end workflow:
 //   1. Define models (see Models.cs)
@@ -31,7 +31,7 @@ var connectionString = Environment.GetEnvironmentVariable("CLICKHOUSE_CONNECTION
     ?? "Host=localhost;Port=8123";
 const string database = "getting_started";
 
-Console.WriteLine("=== ClickHouseSharp Getting Started ===");
+Console.WriteLine("=== CH.Toolkit Getting Started ===");
 Console.WriteLine();
 
 // ---------------------------------------------------------------------------
@@ -238,7 +238,7 @@ static bool IsConnectionOrServerError(Exception ex)
 
 // ---------------------------------------------------------------------------
 // Simple IDbConnectionFactory implementation for the sample.
-// In production, use AddClickHouseSharp() from the DependencyInjection package.
+// In production, use AddClickHouse() from the DependencyInjection package.
 // ---------------------------------------------------------------------------
 internal sealed class SampleConnectionFactory : IDbConnectionFactory
 {

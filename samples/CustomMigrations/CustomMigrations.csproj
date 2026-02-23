@@ -5,8 +5,8 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/ClickHouseSharp.Migrations/ClickHouseSharp.Migrations.csproj" />
-    <ProjectReference Include="../../src/ClickHouseSharp.Introspection/ClickHouseSharp.Introspection.csproj" />
+    <ProjectReference Include="../../src/CH.Toolkit.Migrations/CH.Toolkit.Migrations.csproj" />
+    <ProjectReference Include="../../src/CH.Toolkit.Introspection/CH.Toolkit.Introspection.csproj" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
 </Project>

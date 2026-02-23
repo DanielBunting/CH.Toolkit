@@ -1,7 +1,7 @@
-using ClickHouseSharp.Migrations;
-using ClickHouseSharp.Migrations.Diff;
-using ClickHouseSharp.Migrations.Engine;
-using ClickHouseSharp.Migrations.Runner;
+using CH.Toolkit.Migrations;
+using CH.Toolkit.Migrations.Diff;
+using CH.Toolkit.Migrations.Engine;
+using CH.Toolkit.Migrations.Runner;
 using CustomMigrations.Migrations;
 using ClickHouse.Driver.ADO;
 using Microsoft.Extensions.Logging;
@@ -133,7 +133,7 @@ catch (Exception ex)
 
 // ---------------------------------------------------------------------------
 // IDbConnectionFactory implementation using ClickHouse.Driver.
-// In production, use AddClickHouseSharp() from the DependencyInjection package.
+// In production, use AddClickHouse() from the DependencyInjection package.
 // ---------------------------------------------------------------------------
 internal sealed class SampleConnectionFactory : IDbConnectionFactory
 {
