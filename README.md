@@ -1,7 +1,10 @@
 # CH.Toolkit
 
-[![CI](https://github.com/DanielBunting/CH.Toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/DanielBunting/CH.Toolkit/actions/workflows/ci.yml)
+[![CI](https://github.com/DanielBunting/CH.Toolkit/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/DanielBunting/CH.Toolkit/actions/workflows/build-and-test.yml)
 [![NuGet](https://img.shields.io/nuget/v/CH.Toolkit.svg)](https://www.nuget.org/packages/CH.Toolkit)
+[![NuGet Downloads](https://img.shields.io/nuget/dt/CH.Toolkit.svg)](https://www.nuget.org/packages/CH.Toolkit)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![.NET](https://img.shields.io/badge/.NET-8.0%20%7C%2010.0-purple.svg)](https://dotnet.microsoft.com)
 
 A typed, layered .NET library for ClickHouse -- schema modeling, migrations, querying, and more.
 
