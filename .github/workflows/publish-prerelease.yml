@@ -2,7 +2,7 @@ name: Publish Prerelease to NuGet
 
 on:
   push:
-    branches: [main, DB/initial-release]
+    branches: [main]
 
 jobs:
   build-and-test:
