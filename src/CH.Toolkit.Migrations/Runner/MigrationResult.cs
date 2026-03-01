@@ -23,3 +23,15 @@ public sealed record MigrationResult(
 public sealed record MigrationInfo(string Id, string Name, string Checksum);
 
 public sealed record ChecksumMismatch(string Id, string Expected, string Actual);
+
+public sealed record DryRunStep(
+    string MigrationId,
+    string MigrationName,
+    IReadOnlyList<string> SqlStatements,
+    IReadOnlyList<string> BlockedOperations
+);
+
+public sealed record DryRunResult(
+    IReadOnlyList<DryRunStep> Steps,
+    IReadOnlyList<ChecksumMismatch> ChecksumMismatches
+);

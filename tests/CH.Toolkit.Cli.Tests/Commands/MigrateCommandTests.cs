@@ -76,6 +76,58 @@ public class MigrateCommandTests : IDisposable
     }
 
     [Fact]
+    public void MigrateCommand_DryRunOption_ParsesSuccessfully()
+    {
+        var connectionOption = new Option<string?>("--connection");
+        var databaseOption = new Option<string?>("--database");
+        var clusterOption = new Option<string?>("--cluster");
+
+        var cmd = CH.Toolkit.Cli.Commands.MigrateCommand.Create(connectionOption, databaseOption, clusterOption);
+        var result = cmd.Parse("--assembly my-migrations.dll --dry-run");
+
+        result.Errors.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void MigrateCommand_ToOption_ParsesSuccessfully()
+    {
+        var connectionOption = new Option<string?>("--connection");
+        var databaseOption = new Option<string?>("--database");
+        var clusterOption = new Option<string?>("--cluster");
+
+        var cmd = CH.Toolkit.Cli.Commands.MigrateCommand.Create(connectionOption, databaseOption, clusterOption);
+        var result = cmd.Parse("--assembly my-migrations.dll --to 20240101120000");
+
+        result.Errors.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void MigrateCommand_SafetyPolicyFlags_ParseSuccessfully()
+    {
+        var connectionOption = new Option<string?>("--connection");
+        var databaseOption = new Option<string?>("--database");
+        var clusterOption = new Option<string?>("--cluster");
+
+        var cmd = CH.Toolkit.Cli.Commands.MigrateCommand.Create(connectionOption, databaseOption, clusterOption);
+        var result = cmd.Parse("--assembly my-migrations.dll --allow-drop-table --allow-drop-column --allow-type-narrowing --allow-drop-view --allow-drop-dictionary");
+
+        result.Errors.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void MigrateCommand_DryRunWithToAndSafetyFlags_ParsesSuccessfully()
+    {
+        var connectionOption = new Option<string?>("--connection");
+        var databaseOption = new Option<string?>("--database");
+        var clusterOption = new Option<string?>("--cluster");
+
+        var cmd = CH.Toolkit.Cli.Commands.MigrateCommand.Create(connectionOption, databaseOption, clusterOption);
+        var result = cmd.Parse("--assembly my-migrations.dll --dry-run --to 20240101120000 --allow-drop-table");
+
+        result.Errors.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task MigrateCommand_ConnectionFromConfig_NoConnectionError()
     {
         // Create a config file with a connection string

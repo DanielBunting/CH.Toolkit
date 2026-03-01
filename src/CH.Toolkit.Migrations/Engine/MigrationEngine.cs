@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using CH.Toolkit.Introspection;
 using CH.Toolkit.Schema;
+using CH.Toolkit.Sql;
 using CH.Toolkit.Migrations.CodeGen;
 using CH.Toolkit.Migrations.Diff;
 using CH.Toolkit.Migrations.Runner;
@@ -124,6 +125,88 @@ public class MigrationEngine
             result.Applied.Count, result.Skipped.Count);
 
         return result;
+    }
+
+    /// <summary>
+    /// Previews what SQL would be executed for the given migrations without actually running them.
+    /// Checks history, validates checksums, evaluates safety policy, and compiles operations to SQL.
+    /// </summary>
+    /// <param name="migrations">The migrations to preview.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>A dry-run result containing SQL statements and any blocked operations.</returns>
+    public async Task<DryRunResult> DryRunAsync(
+        IReadOnlyList<MigrationBase> migrations,
+        CancellationToken ct = default)
+    {
+        _logger.LogInformation("Starting dry-run preview");
+
+        await using var connection = _options.ConnectionFactory.CreateConnection(GetConnectionStringWithDatabase());
+        await connection.OpenAsync(ct);
+
+        var historyStore = new MigrationHistoryStore(connection, _options.Database, _options.LoggerFactory);
+        await historyStore.InitializeAsync(ct);
+
+        var applied = await historyStore.GetAppliedAsync(ct);
+        var appliedDict = applied.ToDictionary(a => a.Id);
+
+        // Validate checksums
+        var mismatches = new List<ChecksumMismatch>();
+        foreach (var migration in migrations)
+        {
+            if (appliedDict.TryGetValue(migration.Id, out var existing))
+            {
+                var currentChecksum = MigrationRunner.ComputeChecksum(migration);
+                if (currentChecksum != existing.Checksum)
+                    mismatches.Add(new ChecksumMismatch(migration.Id, existing.Checksum, currentChecksum));
+            }
+        }
+
+        // Build dry-run steps for pending migrations
+        var compiler = new DdlCompiler(new DdlOptions { ClusterName = _options.ClusterName });
+        var renderer = new ClickHouseSqlRenderer();
+        var steps = new List<DryRunStep>();
+
+        foreach (var migration in migrations.OrderBy(m => m.Id))
+        {
+            if (appliedDict.ContainsKey(migration.Id))
+                continue;
+
+            var builder = new MigrationBuilder();
+            migration.Up(builder);
+
+            var blocked = _options.SafetyPolicy.Validate(builder.Operations);
+            var blockedReasons = blocked.Select(b => b.Reason).ToList();
+
+            var sqlStatements = new List<string>();
+            foreach (var op in builder.Operations)
+            {
+                var nodes = MigrationCodeGenerator.CompileOperation(op, compiler, _options.Database);
+                foreach (var node in nodes)
+                    sqlStatements.Add(renderer.Render(node));
+            }
+
+            steps.Add(new DryRunStep(migration.Id, migration.Name, sqlStatements, blockedReasons));
+        }
+
+        _logger.LogInformation("Dry-run complete: {StepCount} pending migration(s)", steps.Count);
+        return new DryRunResult(steps, mismatches);
+    }
+
+    /// <summary>
+    /// Returns the list of previously applied migrations from the database history.
+    /// </summary>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The applied migrations with their IDs, names, and timestamps.</returns>
+    public async Task<IReadOnlyList<AppliedMigration>> GetAppliedAsync(
+        CancellationToken ct = default)
+    {
+        await using var connection = _options.ConnectionFactory.CreateConnection(GetConnectionStringWithDatabase());
+        await connection.OpenAsync(ct);
+
+        var historyStore = new MigrationHistoryStore(connection, _options.Database, _options.LoggerFactory);
+        await historyStore.InitializeAsync(ct);
+
+        return await historyStore.GetAppliedAsync(ct);
     }
 
     /// <summary>

@@ -358,7 +358,7 @@ internal class MigrationCodeGenerator
         }
     }
 
-    private static IReadOnlyList<SqlNode> CompileOperation(SchemaOperation op, DdlCompiler compiler, string database)
+    internal static IReadOnlyList<SqlNode> CompileOperation(SchemaOperation op, DdlCompiler compiler, string database)
     {
         return op switch
         {

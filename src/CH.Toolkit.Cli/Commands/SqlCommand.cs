@@ -1,7 +1,10 @@
 using System.CommandLine;
 using System.Reflection;
 using CH.Toolkit.Migrations;
+using CH.Toolkit.Migrations.CodeGen;
 using CH.Toolkit.Migrations.Engine;
+using CH.Toolkit.Schema;
+using CH.Toolkit.Sql;
 
 namespace CH.Toolkit.Cli.Commands;
 
@@ -23,6 +26,10 @@ internal static class SqlCommand
             var cluster = parseResult.GetValue(clusterOption);
 
             var config = CliConfig.Load().WithCliOverrides(null, null, cluster);
+            var ddlOptions = new DdlOptions { ClusterName = config.ClusterName };
+            var compiler = new DdlCompiler(ddlOptions);
+            var renderer = new ClickHouseSqlRenderer();
+
             var asm = Assembly.LoadFrom(assemblyPath);
             var migrations = MigrationDiscovery.FromAssembly(asm);
 
@@ -38,8 +45,11 @@ internal static class SqlCommand
 
                 foreach (var op in builder.Operations)
                 {
-                    Console.WriteLine($"-- {op.GetType().Name}");
-                    Console.WriteLine($"-- (operation: {op})");
+                    var nodes = MigrationCodeGenerator.CompileOperation(op, compiler, config.Database);
+                    foreach (var node in nodes)
+                    {
+                        Console.WriteLine(renderer.Render(node) + ";");
+                    }
                 }
                 Console.WriteLine();
             }

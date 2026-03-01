@@ -14,6 +14,7 @@ rootCommand.Subcommands.Add(InitCommand.Create());
 rootCommand.Subcommands.Add(AddMigrationCommand.Create(connectionOption, databaseOption, clusterOption));
 rootCommand.Subcommands.Add(MigrateCommand.Create(connectionOption, databaseOption, clusterOption));
 rootCommand.Subcommands.Add(StatusCommand.Create(connectionOption, databaseOption, clusterOption));
+rootCommand.Subcommands.Add(HistoryCommand.Create(connectionOption, databaseOption, clusterOption));
 rootCommand.Subcommands.Add(SqlCommand.Create(clusterOption));
 rootCommand.Subcommands.Add(ScaffoldCommand.Create(connectionOption, databaseOption));
 
