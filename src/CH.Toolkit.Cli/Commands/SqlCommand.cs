@@ -34,7 +34,7 @@ internal static class SqlCommand
             {
                 Console.WriteLine($"-- Migration: {migration.Id} ({migration.Name})");
                 var builder = new MigrationBuilder();
-                migration.Up(builder);
+                migration.Migrate(builder);
 
                 foreach (var op in builder.Operations)
                 {

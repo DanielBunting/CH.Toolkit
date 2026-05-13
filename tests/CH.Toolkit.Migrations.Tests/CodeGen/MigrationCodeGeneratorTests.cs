@@ -89,8 +89,9 @@ public class MigrationCodeGeneratorTests
     }
 
     [Fact]
-    public void GenerateCSharp_Down_ReversesOperations()
+    public void GenerateCSharp_ForwardOnly_DoesNotEmitDownMethod()
     {
+        // CH.Toolkit is forward-only — the generator emits Migrate() and nothing else.
         var ops = new SchemaOperation[]
         {
             new CreateTableOp(new TableSchema("t",
@@ -101,12 +102,11 @@ public class MigrationCodeGeneratorTests
 
         var source = _generator.GenerateCSharp("Test", "20260218190000", ops);
 
-        // Down should reverse: drop column first, then drop table
-        var downIdx = source.IndexOf("override void Down");
-        var downBody = source[downIdx..];
-        var dropColumnIdx = downBody.IndexOf("DropColumn");
-        var dropTableIdx = downBody.IndexOf("DropTable");
-        dropColumnIdx.Should().BeLessThan(dropTableIdx);
+        source.Should().Contain("public override void Migrate(MigrationBuilder builder)");
+        source.Should().NotContain("override void Down(",
+            "forward-only migrations: Down() is no longer part of the API surface");
+        source.Should().NotContain("override void Up(",
+            "Up() has been renamed to Migrate()");
     }
 
     [Fact]

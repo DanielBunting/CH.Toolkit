@@ -66,7 +66,7 @@ SchemaBuilder (desired schema)     SchemaIntrospector (current DB)
                        v  MigrationCodeGenerator.GenerateMigration()
               C# migration files (MigrationBase subclasses)
                        |
-                       v  MigrationRunner.MigrateAsync()
+                       v  StepwiseMigrationRunner.MigrateAsync()
               DdlCompiler -> SqlNode AST -> ClickHouseSqlRenderer -> DDL execution
 ```
 

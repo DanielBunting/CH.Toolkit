@@ -1,0 +1,2 @@
+﻿ALTER TABLE analytics.events
+    ADD PROJECTION proj_by_type (SELECT type, count() GROUP BY type)

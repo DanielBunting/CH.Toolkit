@@ -1,0 +1,17 @@
+﻿using System.Collections.Generic;
+using CH.Toolkit.Migrations;
+using CH.Toolkit.Migrations.Diff;
+using CH.Toolkit.Schema;
+using CH.Toolkit.Sql;
+using CH.Toolkit.Types;
+
+public class WidenCount_20260513000000 : MigrationBase
+{
+    public override string Id => "20260513000000";
+    public override string Name => "WidenCount";
+
+    public override void Migrate(MigrationBuilder builder)
+    {
+        builder.AlterColumn("user_events", "count", "UInt64");
+    }
+}

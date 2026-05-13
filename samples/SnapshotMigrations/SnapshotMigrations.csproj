@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>SnapshotMigrations</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/CH.Toolkit.Schema/CH.Toolkit.Schema.csproj" />
+    <ProjectReference Include="../../src/CH.Toolkit.Modeling/CH.Toolkit.Modeling.csproj" />
+    <ProjectReference Include="../../src/CH.Toolkit.Migrations/CH.Toolkit.Migrations.csproj" />
+  </ItemGroup>
+</Project>

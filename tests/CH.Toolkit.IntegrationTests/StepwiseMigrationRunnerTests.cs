@@ -1,22 +1,30 @@
 using CH.Toolkit.Migrations;
 using CH.Toolkit.Migrations.Runner;
+using CH.Toolkit.Migrations.Stepwise;
 using FluentAssertions;
 
 namespace CH.Toolkit.IntegrationTests;
 
+/// <summary>
+/// End-to-end integration tests for <see cref="StepwiseMigrationRunner"/> against a real
+/// ClickHouse instance via Testcontainers. Mirrors the test cases the legacy
+/// <c>MigrationRunner</c> had — proves the new runner is a drop-in behavioural replacement
+/// for the happy-path scenarios. The stepwise-specific recovery scenarios are covered by
+/// <see cref="StepwiseRecoveryTests"/>.
+/// </summary>
 [Collection("ClickHouse")]
-public class MigrationRunnerTests
+public class StepwiseMigrationRunnerTests
 {
     private readonly ClickHouseFixture _fixture;
 
-    public MigrationRunnerTests(ClickHouseFixture fixture) => _fixture = fixture;
+    public StepwiseMigrationRunnerTests(ClickHouseFixture fixture) => _fixture = fixture;
 
     private class CreateEventsMigration : MigrationBase
     {
         public override string Id => "20260218001";
         public override string Name => "CreateEvents";
 
-        public override void Up(MigrationBuilder builder)
+        public override void Migrate(MigrationBuilder builder)
         {
             builder.CreateTable("events", table => table
                 .Column("id", "UInt64")
@@ -26,11 +34,6 @@ public class MigrationRunnerTests
                 .OrderBy("id")
             );
         }
-
-        public override void Down(MigrationBuilder builder)
-        {
-            builder.DropTable("events");
-        }
     }
 
     private class AddStatusColumnMigration : MigrationBase
@@ -38,15 +41,29 @@ public class MigrationRunnerTests
         public override string Id => "20260218002";
         public override string Name => "AddStatusColumn";
 
-        public override void Up(MigrationBuilder builder)
+        public override void Migrate(MigrationBuilder builder)
         {
             builder.AddColumn("events", "status", "String");
         }
+    }
 
-        public override void Down(MigrationBuilder builder)
+    private static StepwiseMigrationRunner BuildRunner(
+        System.Data.Common.DbConnection conn,
+        string dbName,
+        out MigrationHistoryStore historyStore)
+    {
+        historyStore = new MigrationHistoryStore(conn, dbName);
+        var lockOptions = new MigrationLockOptions
         {
-            builder.DropColumn("events", "status");
-        }
+            PostInsertDelay = TimeSpan.FromMilliseconds(500),
+            HeartbeatInterval = TimeSpan.FromSeconds(5)
+        };
+        var migrationLock = new MigrationLock(conn, dbName, lockOptions);
+        var executor = new DbConnectionSqlExecutor(conn);
+        var stepStore = new MigrationStepStore(conn, dbName);
+        return new StepwiseMigrationRunner(
+            executor, stepStore, historyStore, migrationLock,
+            new MigrationRunnerOptions { Database = dbName });
     }
 
     [Fact]
@@ -59,15 +76,7 @@ public class MigrationRunnerTests
         await ExecuteAsync(conn, $"CREATE DATABASE {dbName}");
         try
         {
-            var historyStore = new MigrationHistoryStore(conn, dbName);
-            var lockOptions = new MigrationLockOptions
-            {
-                PostInsertDelay = TimeSpan.FromMilliseconds(500),
-                HeartbeatInterval = TimeSpan.FromSeconds(5)
-            };
-            var migrationLock = new MigrationLock(conn, dbName, lockOptions);
-            var runner = new MigrationRunner(conn, historyStore, migrationLock,
-                new MigrationRunnerOptions { Database = dbName });
+            var runner = BuildRunner(conn, dbName, out var historyStore);
 
             var result = await runner.MigrateAsync([new CreateEventsMigration()]);
 
@@ -75,11 +84,9 @@ public class MigrationRunnerTests
             result.Applied.Should().HaveCount(1);
             result.Applied[0].Should().Be("20260218001");
 
-            // Verify table exists
             var exists = await TableExistsAsync(conn, dbName, "events");
             exists.Should().BeTrue();
 
-            // Verify history
             await Task.Delay(100);
             var applied = await historyStore.GetAppliedAsync();
             applied.Should().HaveCount(1);
@@ -100,23 +107,10 @@ public class MigrationRunnerTests
         await ExecuteAsync(conn, $"CREATE DATABASE {dbName}");
         try
         {
-            var historyStore = new MigrationHistoryStore(conn, dbName);
-            var lockOptions = new MigrationLockOptions
-            {
-                PostInsertDelay = TimeSpan.FromMilliseconds(500),
-                HeartbeatInterval = TimeSpan.FromSeconds(5)
-            };
-
-            // First run
-            var lock1 = new MigrationLock(conn, dbName, lockOptions);
-            var runner1 = new MigrationRunner(conn, historyStore, lock1,
-                new MigrationRunnerOptions { Database = dbName });
+            var runner1 = BuildRunner(conn, dbName, out _);
             await runner1.MigrateAsync([new CreateEventsMigration()]);
 
-            // Second run — should skip
-            var lock2 = new MigrationLock(conn, dbName, lockOptions);
-            var runner2 = new MigrationRunner(conn, historyStore, lock2,
-                new MigrationRunnerOptions { Database = dbName });
+            var runner2 = BuildRunner(conn, dbName, out _);
             var result = await runner2.MigrateAsync([new CreateEventsMigration()]);
 
             result.Success.Should().BeTrue();
@@ -139,15 +133,7 @@ public class MigrationRunnerTests
         await ExecuteAsync(conn, $"CREATE DATABASE {dbName}");
         try
         {
-            var historyStore = new MigrationHistoryStore(conn, dbName);
-            var lockOptions = new MigrationLockOptions
-            {
-                PostInsertDelay = TimeSpan.FromMilliseconds(500),
-                HeartbeatInterval = TimeSpan.FromSeconds(5)
-            };
-            var migrationLock = new MigrationLock(conn, dbName, lockOptions);
-            var runner = new MigrationRunner(conn, historyStore, migrationLock,
-                new MigrationRunnerOptions { Database = dbName });
+            var runner = BuildRunner(conn, dbName, out _);
 
             var result = await runner.MigrateAsync([
                 new CreateEventsMigration(),
@@ -173,23 +159,10 @@ public class MigrationRunnerTests
         await ExecuteAsync(conn, $"CREATE DATABASE {dbName}");
         try
         {
-            var historyStore = new MigrationHistoryStore(conn, dbName);
-            var lockOptions = new MigrationLockOptions
-            {
-                PostInsertDelay = TimeSpan.FromMilliseconds(500),
-                HeartbeatInterval = TimeSpan.FromSeconds(5)
-            };
-
-            // Apply first migration
-            var lock1 = new MigrationLock(conn, dbName, lockOptions);
-            var runner1 = new MigrationRunner(conn, historyStore, lock1,
-                new MigrationRunnerOptions { Database = dbName });
+            var runner1 = BuildRunner(conn, dbName, out _);
             await runner1.MigrateAsync([new CreateEventsMigration()]);
 
-            // Check pending with both migrations
-            var lock2 = new MigrationLock(conn, dbName, lockOptions);
-            var runner2 = new MigrationRunner(conn, historyStore, lock2,
-                new MigrationRunnerOptions { Database = dbName });
+            var runner2 = BuildRunner(conn, dbName, out _);
             var pending = await runner2.GetPendingAsync([
                 new CreateEventsMigration(),
                 new AddStatusColumnMigration()
@@ -214,27 +187,14 @@ public class MigrationRunnerTests
         await ExecuteAsync(conn, $"CREATE DATABASE {dbName}");
         try
         {
-            var historyStore = new MigrationHistoryStore(conn, dbName);
-            var lockOptions = new MigrationLockOptions
-            {
-                PostInsertDelay = TimeSpan.FromMilliseconds(500),
-                HeartbeatInterval = TimeSpan.FromSeconds(5)
-            };
-
-            // First run — apply one migration
-            var lock1 = new MigrationLock(conn, dbName, lockOptions);
-            var runner1 = new MigrationRunner(conn, historyStore, lock1,
-                new MigrationRunnerOptions { Database = dbName });
+            var runner1 = BuildRunner(conn, dbName, out _);
             var result1 = await runner1.MigrateAsync([new CreateEventsMigration()]);
 
             result1.Steps.Should().HaveCount(1);
             result1.Steps[0].Status.Should().Be(StepStatus.Applied);
             result1.Steps[0].MigrationId.Should().Be("20260218001");
 
-            // Second run — first should be skipped, second applied
-            var lock2 = new MigrationLock(conn, dbName, lockOptions);
-            var runner2 = new MigrationRunner(conn, historyStore, lock2,
-                new MigrationRunnerOptions { Database = dbName });
+            var runner2 = BuildRunner(conn, dbName, out _);
             var result2 = await runner2.MigrateAsync([
                 new CreateEventsMigration(),
                 new AddStatusColumnMigration()
@@ -263,17 +223,11 @@ public class MigrationRunnerTests
         await ExecuteAsync(conn, $"CREATE DATABASE {dbName}");
         try
         {
-            var historyStore = new MigrationHistoryStore(conn, dbName);
-            var lockOptions = new MigrationLockOptions
-            {
-                PostInsertDelay = TimeSpan.FromMilliseconds(500),
-                HeartbeatInterval = TimeSpan.FromSeconds(5)
-            };
-            var migrationLock = new MigrationLock(conn, dbName, lockOptions);
-            var runner = new MigrationRunner(conn, historyStore, migrationLock,
-                new MigrationRunnerOptions { Database = dbName });
+            var runner = BuildRunner(conn, dbName, out _);
 
-            // This migration tries to add a column to a non-existent table
+            // This migration tries to add a column to a non-existent table. Even with
+            // idempotent rendering (ADD COLUMN IF NOT EXISTS), the surrounding ALTER TABLE
+            // still fails because the table itself doesn't exist.
             var result = await runner.MigrateAsync([new BadMigration()]);
 
             result.Success.Should().BeFalse();
@@ -293,14 +247,9 @@ public class MigrationRunnerTests
         public override string Id => "20260218999";
         public override string Name => "BadMigration";
 
-        public override void Up(MigrationBuilder builder)
+        public override void Migrate(MigrationBuilder builder)
         {
             builder.AddColumn("nonexistent_table", "col", "String");
-        }
-
-        public override void Down(MigrationBuilder builder)
-        {
-            builder.DropColumn("nonexistent_table", "col");
         }
     }
 

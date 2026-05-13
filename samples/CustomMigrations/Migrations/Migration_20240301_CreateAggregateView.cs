@@ -11,7 +11,7 @@ public sealed class Migration_20240301_CreateAggregateView : MigrationBase
     public override string Id => "20240301000000";
     public override string Name => "CreateAggregateView";
 
-    public override void Up(MigrationBuilder builder)
+    public override void Migrate(MigrationBuilder builder)
     {
         // First, create the target table that the materialized view writes into
         builder.CreateTable("daily_event_summary", table =>
@@ -56,13 +56,5 @@ public sealed class Migration_20240301_CreateAggregateView : MigrationBase
                 .Lifetime(min: 300, max: 600)
                 .Comment("Maps user_id to country for enriching event queries");
         });
-    }
-
-    public override void Down(MigrationBuilder builder)
-    {
-        // Drop in reverse order of creation to respect dependencies
-        builder.DropDictionary("user_country_dict");
-        builder.DropMaterializedView("mv_daily_event_summary");
-        builder.DropTable("daily_event_summary");
     }
 }

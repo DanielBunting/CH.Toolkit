@@ -1,0 +1,2 @@
+﻿ALTER TABLE analytics.events
+    ADD INDEX idx_msg message TYPE tokenbf_v1(10240, 3, 0) GRANULARITY 4

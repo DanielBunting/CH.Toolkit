@@ -28,7 +28,7 @@ public class MigrationEngineTests
         public override string Id => "20260218001";
         public override string Name => "CreateTestEvents";
 
-        public override void Up(MigrationBuilder builder)
+        public override void Migrate(MigrationBuilder builder)
         {
             builder.CreateTable("test_events", table => table
                 .Column("event_id", "UUID")
@@ -38,11 +38,6 @@ public class MigrationEngineTests
                 .MergeTree()
                 .OrderBy("user_id", "event_id")
             );
-        }
-
-        public override void Down(MigrationBuilder builder)
-        {
-            builder.DropTable("test_events");
         }
     }
 

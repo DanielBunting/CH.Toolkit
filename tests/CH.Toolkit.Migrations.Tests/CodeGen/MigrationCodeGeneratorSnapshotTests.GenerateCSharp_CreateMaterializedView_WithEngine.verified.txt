@@ -1,0 +1,20 @@
+﻿using System.Collections.Generic;
+using CH.Toolkit.Migrations;
+using CH.Toolkit.Migrations.Diff;
+using CH.Toolkit.Schema;
+using CH.Toolkit.Sql;
+using CH.Toolkit.Types;
+
+public class AddDailyCounts_20260513000000 : MigrationBase
+{
+    public override string Id => "20260513000000";
+    public override string Name => "AddDailyCounts";
+
+    public override void Migrate(MigrationBuilder builder)
+    {
+        builder.CreateMaterializedView("daily_event_counts", "SELECT toDate(created_at) AS day, count() AS cnt FROM user_events GROUP BY day", mv => mv
+            .SummingMergeTree()
+            .OrderBy("day")
+        );
+    }
+}

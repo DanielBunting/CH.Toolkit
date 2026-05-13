@@ -10,7 +10,7 @@ public sealed class Migration_20240101_CreateEventsTable : MigrationBase
     public override string Id => "20240101000000";
     public override string Name => "CreateEventsTable";
 
-    public override void Up(MigrationBuilder builder)
+    public override void Migrate(MigrationBuilder builder)
     {
         builder.CreateTable("events", table =>
         {
@@ -56,10 +56,5 @@ public sealed class Migration_20240101_CreateEventsTable : MigrationBase
             table.Projection("proj_event_counts",
                 "SELECT event_type, event_date, count() AS cnt GROUP BY event_type, event_date");
         });
-    }
-
-    public override void Down(MigrationBuilder builder)
-    {
-        builder.DropTable("events");
     }
 }

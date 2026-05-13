@@ -146,7 +146,7 @@ public class MaterializedViewIntegrationTests
         public override string Id => "20260219001";
         public override string Name => "CreateSourceAndMv";
 
-        public override void Up(MigrationBuilder builder)
+        public override void Migrate(MigrationBuilder builder)
         {
             builder.CreateTable("raw_events", table => table
                 .Column("event_id", "UUID")
@@ -161,12 +161,6 @@ public class MaterializedViewIntegrationTests
                 "SELECT toDate(created_at) AS day, user_id, count() AS cnt FROM raw_events GROUP BY day, user_id",
                 mv => mv.Engine("SummingMergeTree").OrderBy("day", "user_id"));
         }
-
-        public override void Down(MigrationBuilder builder)
-        {
-            builder.DropMaterializedView("events_summary");
-            builder.DropTable("raw_events");
-        }
     }
 
     private class DropMvMigration : MigrationBase
@@ -174,16 +168,9 @@ public class MaterializedViewIntegrationTests
         public override string Id => "20260219002";
         public override string Name => "DropMv";
 
-        public override void Up(MigrationBuilder builder)
+        public override void Migrate(MigrationBuilder builder)
         {
             builder.DropMaterializedView("events_summary");
-        }
-
-        public override void Down(MigrationBuilder builder)
-        {
-            builder.CreateMaterializedView("events_summary",
-                "SELECT toDate(created_at) AS day, user_id, count() AS cnt FROM raw_events GROUP BY day, user_id",
-                mv => mv.Engine("SummingMergeTree").OrderBy("day", "user_id"));
         }
     }
 

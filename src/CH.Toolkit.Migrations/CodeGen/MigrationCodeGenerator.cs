@@ -1,5 +1,6 @@
 using System.Text;
 using CH.Toolkit.Schema;
+using CH.Toolkit.Schema.Snapshots;
 using CH.Toolkit.Sql;
 using CH.Toolkit.Types;
 using CH.Toolkit.Migrations.Diff;
@@ -87,7 +88,12 @@ internal class MigrationCodeGenerator
         IReadOnlyList<SchemaOperation> operations)
     {
         var sb = new StringBuilder();
+        sb.AppendLine("using System.Collections.Generic;");
         sb.AppendLine("using CH.Toolkit.Migrations;");
+        sb.AppendLine("using CH.Toolkit.Migrations.Diff;");
+        sb.AppendLine("using CH.Toolkit.Schema;");
+        sb.AppendLine("using CH.Toolkit.Sql;");
+        sb.AppendLine("using CH.Toolkit.Types;");
         sb.AppendLine();
         sb.AppendLine($"public class {SanitizeName(migrationName)}_{migrationId} : MigrationBase");
         sb.AppendLine("{");
@@ -95,17 +101,10 @@ internal class MigrationCodeGenerator
         sb.AppendLine($"    public override string Name => \"{migrationName}\";");
         sb.AppendLine();
 
-        // Up method
-        sb.AppendLine("    public override void Up(MigrationBuilder builder)");
+        // CH.Toolkit is forward-only — there is no Down method.
+        sb.AppendLine("    public override void Migrate(MigrationBuilder builder)");
         sb.AppendLine("    {");
-        GenerateUpBody(sb, operations);
-        sb.AppendLine("    }");
-        sb.AppendLine();
-
-        // Down method
-        sb.AppendLine("    public override void Down(MigrationBuilder builder)");
-        sb.AppendLine("    {");
-        GenerateDownBody(sb, operations);
+        GenerateMigrateBody(sb, operations);
         sb.AppendLine("    }");
 
         sb.AppendLine("}");
@@ -138,7 +137,7 @@ internal class MigrationCodeGenerator
         return sb.ToString();
     }
 
-    private static void GenerateUpBody(StringBuilder sb, IReadOnlyList<SchemaOperation> operations)
+    private static void GenerateMigrateBody(StringBuilder sb, IReadOnlyList<SchemaOperation> operations)
     {
         foreach (var op in operations)
         {
@@ -174,6 +173,38 @@ internal class MigrationCodeGenerator
                 case DropProjectionOp dropProj:
                     sb.AppendLine($"        builder.DropProjection(\"{dropProj.TableName}\", \"{dropProj.ProjectionName}\");");
                     break;
+
+                // Ops without fluent MigrationBuilder methods — emit via Custom() so the
+                // runner sees the typed op kind (op_kind stays "ModifyOrderByOp" etc. in
+                // _chsharp_migration_steps) and dispatches through the same pipeline the diff
+                // would use.
+                case ModifyOrderByOp modOrder:
+                    sb.Append($"        builder.Custom(new ModifyOrderByOp(\"{modOrder.TableName}\", new string[] {{ ");
+                    sb.Append(string.Join(", ", modOrder.NewOrderBy.Select(o => $"\"{EscapeString(o)}\"")));
+                    sb.AppendLine(" }));");
+                    break;
+                case ModifyTtlOp modTtl:
+                    sb.Append($"        builder.Custom(new ModifyTtlOp(\"{modTtl.TableName}\", new TtlClause[] {{ ");
+                    sb.Append(string.Join(", ", modTtl.NewTtl.Select(EmitTtlClauseLiteral)));
+                    sb.AppendLine(" }));");
+                    break;
+                case ModifySettingOp modSetting:
+                    sb.AppendLine($"        builder.Custom(new ModifySettingOp(\"{modSetting.TableName}\", \"{EscapeString(modSetting.Key)}\", \"{EscapeString(modSetting.Value)}\"));");
+                    break;
+                case ResetSettingOp resetSetting:
+                    sb.AppendLine($"        builder.Custom(new ResetSettingOp(\"{resetSetting.TableName}\", \"{EscapeString(resetSetting.Key)}\"));");
+                    break;
+                case ModifyTableCommentOp modComment:
+                    sb.AppendLine($"        builder.Custom(new ModifyTableCommentOp(\"{modComment.TableName}\", {EmitNullableString(modComment.Comment)}));");
+                    break;
+                case ModifyColumnCommentOp modColComment:
+                    sb.AppendLine($"        builder.Custom(new ModifyColumnCommentOp(\"{modColComment.TableName}\", \"{EscapeString(modColComment.ColumnName)}\", {EmitNullableString(modColComment.Comment)}));");
+                    break;
+                case UnsupportedEngineChangeOp engineChange:
+                    sb.AppendLine("        // Unsafe engine change — runner throws NotSupportedException at execute time.");
+                    sb.AppendLine($"        builder.Custom(new UnsupportedEngineChangeOp(\"{engineChange.TableName}\", \"{EscapeString(engineChange.Field)}\", {EmitNullableString(engineChange.Current)}, {EmitNullableString(engineChange.Desired)}));");
+                    break;
+
                 case CreateMaterializedViewOp createMv:
                     GenerateCreateMaterializedView(sb, createMv);
                     break;
@@ -181,7 +212,14 @@ internal class MigrationCodeGenerator
                     sb.AppendLine($"        builder.DropMaterializedView(\"{dropMv.ViewName}\");");
                     break;
                 case AlterMaterializedViewOp alterMv:
-                    GenerateCreateMaterializedView(sb, new CreateMaterializedViewOp(alterMv.NewView));
+                    // Hand the op back through Custom() so the runner's MODIFY-QUERY-vs-DROP-CREATE
+                    // safety-policy dispatch (MigrationOperationCompiler) still runs.
+                    sb.Append("        builder.Custom(new AlterMaterializedViewOp(");
+                    sb.Append($"\"{EscapeString(alterMv.ViewName)}\", ");
+                    sb.Append(EmitMaterializedViewLiteral(alterMv.OldView));
+                    sb.Append(", ");
+                    sb.Append(EmitMaterializedViewLiteral(alterMv.NewView));
+                    sb.AppendLine("));");
                     break;
                 case CreateDictionaryOp createDict:
                     GenerateCreateDictionary(sb, createDict);
@@ -196,60 +234,19 @@ internal class MigrationCodeGenerator
         }
     }
 
-    private static void GenerateDownBody(StringBuilder sb, IReadOnlyList<SchemaOperation> operations)
+    private static string EmitTtlClauseLiteral(TtlClause ttl) =>
+        $"new TtlClause(\"{EscapeString(ttl.Expression)}\", {EmitNullableString(ttl.Action)})";
+
+    private static string EmitNullableString(string? s) =>
+        s is null ? "null" : $"\"{EscapeString(s)}\"";
+
+    private static string EmitMaterializedViewLiteral(MaterializedViewSchema view)
     {
-        // Reverse operations for down migration
-        for (var i = operations.Count - 1; i >= 0; i--)
-        {
-            switch (operations[i])
-            {
-                case CreateTableOp create:
-                    sb.AppendLine($"        builder.DropTable(\"{create.Table.Name}\");");
-                    break;
-                case DropTableOp:
-                    sb.AppendLine("        // TODO: Recreate dropped table");
-                    break;
-                case AddColumnOp add:
-                    sb.AppendLine($"        builder.DropColumn(\"{add.TableName}\", \"{add.Column.Name}\");");
-                    break;
-                case DropColumnOp drop:
-                    sb.AppendLine($"        // TODO: Re-add column '{drop.ColumnName}' to '{drop.TableName}'");
-                    break;
-                case AlterColumnOp alter:
-                    sb.AppendLine($"        builder.AlterColumn(\"{alter.TableName}\", \"{alter.OldColumn.Name}\", \"{alter.OldColumn.Type.ToSql()}\");");
-                    break;
-                case RenameColumnOp rename:
-                    sb.AppendLine($"        builder.RenameColumn(\"{rename.TableName}\", \"{rename.NewName}\", \"{rename.OldName}\");");
-                    break;
-                case AddIndexOp addIdx:
-                    sb.AppendLine($"        builder.DropIndex(\"{addIdx.TableName}\", \"{addIdx.Index.Name}\");");
-                    break;
-                case DropIndexOp:
-                    sb.AppendLine("        // TODO: Re-add dropped index");
-                    break;
-                case AddProjectionOp addProj:
-                    sb.AppendLine($"        builder.DropProjection(\"{addProj.TableName}\", \"{addProj.Projection.Name}\");");
-                    break;
-                case DropProjectionOp:
-                    sb.AppendLine("        // TODO: Re-add dropped projection");
-                    break;
-                case CreateMaterializedViewOp createMv:
-                    sb.AppendLine($"        builder.DropMaterializedView(\"{createMv.View.Name}\");");
-                    break;
-                case DropMaterializedViewOp:
-                    sb.AppendLine("        // TODO: Recreate dropped materialized view");
-                    break;
-                case AlterMaterializedViewOp alterMv:
-                    GenerateCreateMaterializedView(sb, new CreateMaterializedViewOp(alterMv.OldView));
-                    break;
-                case CreateDictionaryOp createDict:
-                    sb.AppendLine($"        builder.DropDictionary(\"{createDict.Dictionary.Name}\");");
-                    break;
-                case DropDictionaryOp:
-                    sb.AppendLine("        // TODO: Recreate dropped dictionary");
-                    break;
-            }
-        }
+        // Reuses SnapshotCodeGenerator's MV emitter (made internal for this purpose — see the
+        // InternalsVisibleTo entry on CH.Toolkit.Schema.csproj).
+        var inner = new StringBuilder();
+        SnapshotCodeGenerator.EmitMaterializedView(inner, view, indent: 12);
+        return inner.ToString();
     }
 
     private static void GenerateCreateTable(StringBuilder sb, CreateTableOp create)

@@ -1,0 +1,26 @@
+﻿using System.Collections.Generic;
+using CH.Toolkit.Migrations;
+using CH.Toolkit.Migrations.Diff;
+using CH.Toolkit.Schema;
+using CH.Toolkit.Sql;
+using CH.Toolkit.Types;
+
+public class AddUserEvents_20260513000000 : MigrationBase
+{
+    public override string Id => "20260513000000";
+    public override string Name => "AddUserEvents";
+
+    public override void Migrate(MigrationBuilder builder)
+    {
+        builder.CreateTable("user_events", table => table
+            .Column("event_id", "UUID")
+            .Column("user_id", "UInt64")
+            .Column("event_type", "LowCardinality(String)")
+            .Column("created_at", "DateTime64(3)")
+            .Column("payload", "String")
+            .MergeTree()
+            .OrderBy("user_id", "created_at", "event_id")
+            .PartitionBy("toYYYYMM(created_at)")
+        );
+    }
+}

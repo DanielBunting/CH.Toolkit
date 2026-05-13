@@ -1,8 +1,9 @@
 namespace CH.Toolkit.Migrations;
 
 /// <summary>
-/// Base class for ClickHouse schema migrations. Each migration has an Up and Down method
-/// defining forward and reverse operations.
+/// Base class for ClickHouse schema migrations. CH.Toolkit is forward-only — there is no
+/// Down/rollback method. The runner applies each migration's <see cref="Migrate"/> body once
+/// and records it in <c>_chsharp_migrations</c>; to undo a change, author a new migration.
 /// </summary>
 public abstract class MigrationBase
 {
@@ -17,14 +18,9 @@ public abstract class MigrationBase
     public abstract string Name { get; }
 
     /// <summary>
-    /// Defines the forward migration operations.
+    /// Defines the schema operations this migration applies. Called once by the runner during
+    /// <c>MigrateAsync</c>; subsequent runs skip the migration based on <see cref="Id"/>.
     /// </summary>
     /// <param name="builder">The builder used to define schema operations.</param>
-    public abstract void Up(MigrationBuilder builder);
-
-    /// <summary>
-    /// Defines the reverse migration operations for rollback.
-    /// </summary>
-    /// <param name="builder">The builder used to define schema operations.</param>
-    public abstract void Down(MigrationBuilder builder);
+    public abstract void Migrate(MigrationBuilder builder);
 }

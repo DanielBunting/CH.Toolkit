@@ -8,4 +8,7 @@
     <ProjectReference Include="../CH.Toolkit.Types/CH.Toolkit.Types.csproj" />
     <ProjectReference Include="../CH.Toolkit.Sql/CH.Toolkit.Sql.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CH.Toolkit.Migrations" />
+  </ItemGroup>
 </Project>

@@ -11,7 +11,7 @@ public sealed class Migration_20240201_AddUserProfileTable : MigrationBase
     public override string Id => "20240201000000";
     public override string Name => "AddUserProfileTable";
 
-    public override void Up(MigrationBuilder builder)
+    public override void Migrate(MigrationBuilder builder)
     {
         builder.CreateTable("user_profiles", table =>
         {
@@ -36,10 +36,5 @@ public sealed class Migration_20240201_AddUserProfileTable : MigrationBase
                 .OrderBy("user_id")
                 .Setting("index_granularity", "8192");
         });
-    }
-
-    public override void Down(MigrationBuilder builder)
-    {
-        builder.DropTable("user_profiles");
     }
 }

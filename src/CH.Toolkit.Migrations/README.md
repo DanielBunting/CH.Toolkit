@@ -9,7 +9,7 @@ Schema diffing, migration code generation, and migration runner for ClickHouse.
 - `MigrationTableBuilder` -- fluent table definition with engine, OrderBy, PartitionBy, TTL, indexes, projections
 - `SchemaDiffer` -- compares two `DatabaseSchema` instances and produces `SchemaOperation[]`
 - `MigrationCodeGenerator` -- generates C# migration source files from schema operations
-- `MigrationRunner` -- applies migrations with distributed locking, checksum validation, and safety policies
+- `StepwiseMigrationRunner` -- applies migrations one operation at a time with per-step progress tracking in `_chsharp_migration_steps`, distributed locking, checksum validation, and safety policies. Resumes cleanly from any partial-failure state. Combined with idempotent SQL rendering (`ClickHouseRendererOptions.Idempotent`), the runner can recover from any crash point including the rare race where a DDL succeeds but the per-step record write fails. **Breaking change vs. earlier versions:** the legacy batch-mode `MigrationRunner` has been removed; this is the only runner shipped, and `MigrationEngine.MigrateAsync` now uses it transparently.
 - `MigrationEngine` -- top-level orchestrator combining introspection, diffing, code generation, and execution
 - `MigrationEngineOptions` -- configuration record (connection string, database, cluster, safety policy, hooks)
 - `SafetyPolicy` -- blocks destructive operations (DROP TABLE, DROP COLUMN) by default

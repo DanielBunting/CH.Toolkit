@@ -1,0 +1,35 @@
+﻿using System.Collections.Generic;
+using CH.Toolkit.Migrations;
+using CH.Toolkit.Migrations.Diff;
+using CH.Toolkit.Schema;
+using CH.Toolkit.Sql;
+using CH.Toolkit.Types;
+
+public class UpdateDailyQuery_20260513000000 : MigrationBase
+{
+    public override string Id => "20260513000000";
+    public override string Name => "UpdateDailyQuery";
+
+    public override void Migrate(MigrationBuilder builder)
+    {
+        builder.Custom(new AlterMaterializedViewOp("daily_event_counts", new MaterializedViewSchema(
+                Name: "daily_event_counts",
+                SelectQuery: "SELECT toDate(created_at) AS day, count() AS cnt FROM user_events GROUP BY day",
+                TargetTable: "daily_counts_target",
+                Engine: null,
+                Columns: null,
+                Comment: null,
+                Populate: false,
+                OnCluster: null
+            ), new MaterializedViewSchema(
+                Name: "daily_event_counts",
+                SelectQuery: "SELECT toDate(created_at) AS day, countDistinct(user_id) AS cnt FROM user_events GROUP BY day",
+                TargetTable: "daily_counts_target",
+                Engine: null,
+                Columns: null,
+                Comment: null,
+                Populate: false,
+                OnCluster: null
+            )));
+    }
+}

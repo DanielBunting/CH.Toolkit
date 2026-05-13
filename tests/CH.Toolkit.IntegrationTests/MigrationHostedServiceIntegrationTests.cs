@@ -85,7 +85,7 @@ public class MigrationHostedServiceIntegrationTests
         public override string Id => "20260219001";
         public override string Name => "CreateHostedServiceTestTable";
 
-        public override void Up(MigrationBuilder builder)
+        public override void Migrate(MigrationBuilder builder)
         {
             builder.CreateTable("hosted_service_test", table => table
                 .Column("id", "UInt64")
@@ -93,11 +93,6 @@ public class MigrationHostedServiceIntegrationTests
                 .MergeTree()
                 .OrderBy("id")
             );
-        }
-
-        public override void Down(MigrationBuilder builder)
-        {
-            builder.DropTable("hosted_service_test");
         }
     }
 

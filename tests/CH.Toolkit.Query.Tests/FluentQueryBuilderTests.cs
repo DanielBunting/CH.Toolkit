@@ -300,4 +300,192 @@ public sealed class FluentQueryBuilderTests
         whereIndex.Should().BeLessThan(groupByIndex);
         groupByIndex.Should().BeLessThan(orderByIndex);
     }
+
+    // --- Edge cases not previously covered ---
+
+    [Fact]
+    public void ToSql_LimitBy_MultipleExpressions()
+    {
+        var sql = FluentQueryBuilder.From("events")
+            .OrderBy("created_at", descending: true)
+            .LimitBy(3, "user_id", "event_type")
+            .ToSql();
+
+        sql.Should().Contain("LIMIT 3 BY");
+        sql.Should().Contain("user_id");
+        sql.Should().Contain("event_type");
+    }
+
+    [Fact]
+    public void ToSql_SetOps_AllSixOperatorsRender()
+    {
+        // Cover the two combinator forms not exercised elsewhere (IntersectDistinct, ExceptAll)
+        // and re-confirm the other four — six total Set ops in FluentQueryBuilder.
+        var a = FluentQueryBuilder.From("a");
+        var b = FluentQueryBuilder.From("b");
+        a.UnionAll(b).ToSql().Should().Contain("UNION ALL");
+
+        FluentQueryBuilder.From("a").UnionDistinct(FluentQueryBuilder.From("b"))
+            .ToSql().Should().Contain("UNION DISTINCT");
+        FluentQueryBuilder.From("a").IntersectAll(FluentQueryBuilder.From("b"))
+            .ToSql().Should().Contain("INTERSECT");
+        FluentQueryBuilder.From("a").IntersectDistinct(FluentQueryBuilder.From("b"))
+            .ToSql().Should().Contain("INTERSECT DISTINCT");
+        FluentQueryBuilder.From("a").ExceptAll(FluentQueryBuilder.From("b"))
+            .ToSql().Should().Contain("EXCEPT ALL");
+        FluentQueryBuilder.From("a").ExceptDistinct(FluentQueryBuilder.From("b"))
+            .ToSql().Should().Contain("EXCEPT");
+    }
+
+    [Fact]
+    public void ToSql_SetOps_MixedChain_PreservesOrder()
+    {
+        var sql = FluentQueryBuilder.From("a")
+            .UnionAll(FluentQueryBuilder.From("b"))
+            .IntersectAll(FluentQueryBuilder.From("c"))
+            .ExceptDistinct(FluentQueryBuilder.From("d"))
+            .ToSql();
+
+        var unionPos = sql.IndexOf("UNION ALL", StringComparison.Ordinal);
+        var intersectPos = sql.IndexOf("INTERSECT", StringComparison.Ordinal);
+        var exceptPos = sql.IndexOf("EXCEPT", StringComparison.Ordinal);
+        unionPos.Should().BeGreaterThan(0);
+        intersectPos.Should().BeGreaterThan(unionPos);
+        exceptPos.Should().BeGreaterThan(intersectPos);
+    }
+
+    [Fact]
+    public void ToSql_GroupByWithRollup_RendersWithRollup()
+    {
+        var sql = FluentQueryBuilder.From("events")
+            .Select("user_id", "event_type", "count() AS cnt")
+            .GroupByWithRollup("user_id", "event_type")
+            .ToSql();
+
+        sql.Should().Contain("GROUP BY");
+        sql.Should().Contain("WITH ROLLUP");
+    }
+
+    [Fact]
+    public void ToSql_GroupByWithCube_RendersWithCube()
+    {
+        var sql = FluentQueryBuilder.From("events")
+            .Select("user_id", "event_type", "count() AS cnt")
+            .GroupByWithCube("user_id", "event_type")
+            .ToSql();
+
+        sql.Should().Contain("WITH CUBE");
+    }
+
+    [Fact]
+    public void ToSql_GroupBy_WithTotals_AppendsWithTotals()
+    {
+        var sql = FluentQueryBuilder.From("events")
+            .Select("user_id", "count() AS cnt")
+            .GroupBy("user_id")
+            .WithTotals()
+            .ToSql();
+
+        sql.Should().Contain("WITH TOTALS");
+    }
+
+    [Fact]
+    public void ToSql_Having_RendersAfterGroupBy()
+    {
+        var sql = FluentQueryBuilder.From("events")
+            .Select("user_id", "count() AS cnt")
+            .GroupBy("user_id")
+            .Having("count() > 10")
+            .ToSql();
+
+        var groupByPos = sql.IndexOf("GROUP BY", StringComparison.Ordinal);
+        var havingPos = sql.IndexOf("HAVING", StringComparison.Ordinal);
+        havingPos.Should().BeGreaterThan(groupByPos);
+        sql.Should().Contain("count() > 10");
+    }
+
+    [Fact]
+    public void ToSql_AsofLeftJoin_RendersAsofKeyword()
+    {
+        var sql = FluentQueryBuilder.From("quotes")
+            .AsofLeftJoin("trades", "quotes.symbol = trades.symbol AND quotes.ts >= trades.ts")
+            .ToSql();
+
+        sql.Should().Contain("ASOF");
+        sql.Should().Contain("LEFT JOIN");
+    }
+
+    [Fact]
+    public void ToSql_AnyLeftJoin_RendersAnyKeyword()
+    {
+        var sql = FluentQueryBuilder.From("a")
+            .AnyLeftJoin("b", "a.id = b.id")
+            .ToSql();
+
+        sql.Should().Contain("ANY");
+        sql.Should().Contain("LEFT JOIN");
+    }
+
+    [Fact]
+    public void ToSql_ArrayJoin_RendersArrayJoin()
+    {
+        var sql = FluentQueryBuilder.From("events")
+            .Select("user_id", "tag")
+            .ArrayJoin("tags AS tag")
+            .ToSql();
+
+        sql.Should().Contain("ARRAY JOIN");
+        sql.Should().Contain("tags AS tag");
+    }
+
+    [Fact]
+    public void ToSql_LeftArrayJoin_RendersLeftArrayJoin()
+    {
+        var sql = FluentQueryBuilder.From("events")
+            .Select("user_id", "tag")
+            .LeftArrayJoin("tags AS tag")
+            .ToSql();
+
+        sql.Should().Contain("LEFT ARRAY JOIN");
+    }
+
+    [Fact]
+    public void ToSql_Cte_ReferencedInOuterFrom()
+    {
+        // Build a CTE then reference its name in the outer query.
+        var inner = FluentQueryBuilder.From("events").Select("user_id").Where("event_type = 'click'");
+        var sql = FluentQueryBuilder.With("clicks", inner)
+            .SetFrom("clicks")
+            .Select("user_id")
+            .ToSql();
+
+        sql.Should().Contain("WITH clicks AS");
+        sql.Should().Contain("FROM clicks");
+    }
+
+    [Fact]
+    public void ToSql_NestedSubqueries_AllAliasesPreserved()
+    {
+        var innermost = FluentQueryBuilder.From("events").Select("user_id");
+        var middle = FluentQueryBuilder.FromSubquery(innermost, "inner_q")
+            .Select("user_id");
+        var sql = FluentQueryBuilder.FromSubquery(middle, "mid_q")
+            .Select("user_id")
+            .ToSql();
+
+        sql.Should().Contain("AS inner_q");
+        sql.Should().Contain("AS mid_q");
+    }
+
+    [Fact]
+    public void ToSql_DistinctOn_MultipleColumns()
+    {
+        var sql = FluentQueryBuilder.From("events")
+            .DistinctOn("user_id", "event_type")
+            .ToSql();
+
+        sql.Should().Contain("DISTINCT ON");
+        sql.Should().Contain("user_id");
+        sql.Should().Contain("event_type");
+    }
 }

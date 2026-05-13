@@ -1,0 +1,2 @@
+﻿ALTER TABLE analytics.events
+    RENAME COLUMN old_name TO new_name

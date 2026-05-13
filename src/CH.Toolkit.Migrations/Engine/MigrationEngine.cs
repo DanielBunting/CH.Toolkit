@@ -4,6 +4,7 @@ using CH.Toolkit.Schema;
 using CH.Toolkit.Migrations.CodeGen;
 using CH.Toolkit.Migrations.Diff;
 using CH.Toolkit.Migrations.Runner;
+using CH.Toolkit.Migrations.Stepwise;
 
 namespace CH.Toolkit.Migrations.Engine;
 
@@ -104,8 +105,11 @@ public class MigrationEngine
 
         var historyStore = new MigrationHistoryStore(connection, _options.Database, _options.LoggerFactory);
         var migrationLock = new MigrationLock(connection, _options.Database, _options.LockOptions, _options.LoggerFactory);
-        var runner = new MigrationRunner(
-            connection,
+        var executor = new DbConnectionSqlExecutor(connection);
+        var stepStore = new MigrationStepStore(connection, _options.Database, _options.LoggerFactory);
+        var runner = new StepwiseMigrationRunner(
+            executor,
+            stepStore,
             historyStore,
             migrationLock,
             new MigrationRunnerOptions
@@ -141,8 +145,11 @@ public class MigrationEngine
 
         var historyStore = new MigrationHistoryStore(connection, _options.Database, _options.LoggerFactory);
         var migrationLock = new MigrationLock(connection, _options.Database, _options.LockOptions, _options.LoggerFactory);
-        var runner = new MigrationRunner(
-            connection,
+        var executor = new DbConnectionSqlExecutor(connection);
+        var stepStore = new MigrationStepStore(connection, _options.Database, _options.LoggerFactory);
+        var runner = new StepwiseMigrationRunner(
+            executor,
+            stepStore,
             historyStore,
             migrationLock,
             new MigrationRunnerOptions { Database = _options.Database },

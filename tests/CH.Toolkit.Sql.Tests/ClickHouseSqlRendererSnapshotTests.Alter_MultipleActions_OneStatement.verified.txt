@@ -1,0 +1,5 @@
+﻿ALTER TABLE analytics.events
+    ADD COLUMN first String,
+    DROP COLUMN second,
+    RENAME COLUMN third_old TO third_new,
+    MODIFY SETTING index_granularity = 4096

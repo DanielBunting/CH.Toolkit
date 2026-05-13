@@ -4,6 +4,15 @@ namespace CH.Toolkit.Sql;
 
 public class ClickHouseSqlRenderer : SqlVisitor<string>
 {
+    private readonly ClickHouseRendererOptions _options;
+
+    public ClickHouseSqlRenderer() : this(null) { }
+
+    public ClickHouseSqlRenderer(ClickHouseRendererOptions? options)
+    {
+        _options = options ?? new ClickHouseRendererOptions();
+    }
+
     public string Render(SqlNode node) => Visit(node);
 
     public string Render(IEnumerable<SqlNode> nodes) =>
@@ -13,7 +22,7 @@ public class ClickHouseSqlRenderer : SqlVisitor<string>
     {
         var sb = new StringBuilder();
         sb.Append("CREATE TABLE ");
-        if (node.IfNotExists)
+        if (_options.Idempotent || node.IfNotExists)
             sb.Append("IF NOT EXISTS ");
         sb.Append(QuotedName(node.Database, node.Table));
         if (node.OnCluster is not null)
@@ -67,7 +76,7 @@ public class ClickHouseSqlRenderer : SqlVisitor<string>
     {
         var sb = new StringBuilder();
         sb.Append("DROP TABLE ");
-        if (node.IfExists)
+        if (_options.Idempotent || node.IfExists)
             sb.Append("IF EXISTS ");
         sb.Append(QuotedName(node.Database, node.Table));
         if (node.OnCluster is not null)
@@ -109,29 +118,39 @@ public class ClickHouseSqlRenderer : SqlVisitor<string>
         return sb.ToString();
     }
 
-    private string RenderAlterAction(AlterAction action) => action switch
+    private string RenderAlterAction(AlterAction action)
     {
-        AddColumnAction a => RenderAddColumn(a),
-        DropColumnAction a => $"DROP COLUMN {QuoteIdentifier(a.ColumnName)}",
-        ModifyColumnAction a => $"MODIFY COLUMN {RenderColumnDef(a.Column)}",
-        RenameColumnAction a => $"RENAME COLUMN {QuoteIdentifier(a.OldName)} TO {QuoteIdentifier(a.NewName)}",
-        ModifyOrderByAction a => $"MODIFY ORDER BY ({string.Join(", ", a.OrderBy)})",
-        ModifyTtlAction a => $"MODIFY TTL {string.Join(", ", a.Ttl.Select(RenderTtl))}",
-        AddIndexAction a => $"ADD INDEX {a.Index.Name} {a.Index.Expression} TYPE {a.Index.Type} GRANULARITY {a.Index.Granularity}",
-        DropIndexAction a => $"DROP INDEX {a.IndexName}",
-        AddProjectionAction a => $"ADD PROJECTION {a.Projection.Name} ({a.Projection.SelectQuery})",
-        DropProjectionAction a => $"DROP PROJECTION {a.ProjectionName}",
-        ModifySettingAction a => $"MODIFY SETTING {a.Key} = {a.Value}",
-        ResetSettingAction a => $"RESET SETTING {a.Key}",
-        CommentColumnAction a => $"COMMENT COLUMN {QuoteIdentifier(a.ColumnName)} '{EscapeString(a.Comment)}'",
-        CommentTableAction a => $"MODIFY COMMENT '{EscapeString(a.Comment)}'",
-        _ => throw new NotSupportedException($"Unknown alter action: {action.GetType().Name}")
-    };
+        // For ADD/DROP actions, idempotent mode injects "IF [NOT] EXISTS" after the verb.
+        // State-convergent actions (MODIFY COLUMN/ORDER BY/TTL/SETTING/RESET SETTING/COMMENT)
+        // re-run safely without an IF clause and don't get one. RENAME COLUMN has no IF form
+        // in ClickHouse SQL — the stepwise runner relies on the per-step record to skip it.
+        var ifNotExists = _options.Idempotent ? "IF NOT EXISTS " : "";
+        var ifExists = _options.Idempotent ? "IF EXISTS " : "";
 
-    private string RenderAddColumn(AddColumnAction a)
+        return action switch
+        {
+            AddColumnAction a => RenderAddColumn(a, ifNotExists),
+            DropColumnAction a => $"DROP COLUMN {ifExists}{QuoteIdentifier(a.ColumnName)}",
+            ModifyColumnAction a => $"MODIFY COLUMN {RenderColumnDef(a.Column)}",
+            RenameColumnAction a => $"RENAME COLUMN {QuoteIdentifier(a.OldName)} TO {QuoteIdentifier(a.NewName)}",
+            ModifyOrderByAction a => $"MODIFY ORDER BY ({string.Join(", ", a.OrderBy)})",
+            ModifyTtlAction a => $"MODIFY TTL {string.Join(", ", a.Ttl.Select(RenderTtl))}",
+            AddIndexAction a => $"ADD INDEX {ifNotExists}{a.Index.Name} {a.Index.Expression} TYPE {a.Index.Type} GRANULARITY {a.Index.Granularity}",
+            DropIndexAction a => $"DROP INDEX {ifExists}{a.IndexName}",
+            AddProjectionAction a => $"ADD PROJECTION {ifNotExists}{a.Projection.Name} ({a.Projection.SelectQuery})",
+            DropProjectionAction a => $"DROP PROJECTION {ifExists}{a.ProjectionName}",
+            ModifySettingAction a => $"MODIFY SETTING {a.Key} = {a.Value}",
+            ResetSettingAction a => $"RESET SETTING {a.Key}",
+            CommentColumnAction a => $"COMMENT COLUMN {QuoteIdentifier(a.ColumnName)} '{EscapeString(a.Comment)}'",
+            CommentTableAction a => $"MODIFY COMMENT '{EscapeString(a.Comment)}'",
+            _ => throw new NotSupportedException($"Unknown alter action: {action.GetType().Name}")
+        };
+    }
+
+    private string RenderAddColumn(AddColumnAction a, string ifNotExists)
     {
         var sb = new StringBuilder();
-        sb.Append($"ADD COLUMN {RenderColumnDef(a.Column)}");
+        sb.Append($"ADD COLUMN {ifNotExists}{RenderColumnDef(a.Column)}");
         if (a.After is not null)
             sb.Append($" AFTER {QuoteIdentifier(a.After)}");
         return sb.ToString();
@@ -182,7 +201,7 @@ public class ClickHouseSqlRenderer : SqlVisitor<string>
     {
         var sb = new StringBuilder();
         sb.Append("CREATE MATERIALIZED VIEW ");
-        if (node.IfNotExists) sb.Append("IF NOT EXISTS ");
+        if (_options.Idempotent || node.IfNotExists) sb.Append("IF NOT EXISTS ");
         sb.Append(QuotedName(node.Database, node.ViewName));
         if (node.OnCluster is not null)
             sb.Append($" ON CLUSTER '{node.OnCluster}'");
@@ -219,7 +238,7 @@ public class ClickHouseSqlRenderer : SqlVisitor<string>
     {
         var sb = new StringBuilder();
         sb.Append("DROP VIEW ");
-        if (node.IfExists) sb.Append("IF EXISTS ");
+        if (_options.Idempotent || node.IfExists) sb.Append("IF EXISTS ");
         sb.Append(QuotedName(node.Database, node.ViewName));
         if (node.OnCluster is not null)
             sb.Append($" ON CLUSTER '{node.OnCluster}'");
@@ -243,7 +262,7 @@ public class ClickHouseSqlRenderer : SqlVisitor<string>
         if (node.OrReplace)
             sb.Append("OR REPLACE ");
         sb.Append("DICTIONARY ");
-        if (node.IfNotExists)
+        if (_options.Idempotent || node.IfNotExists)
             sb.Append("IF NOT EXISTS ");
         sb.Append(QuotedName(node.Database, node.DictionaryName));
         if (node.OnCluster is not null)
@@ -295,7 +314,7 @@ public class ClickHouseSqlRenderer : SqlVisitor<string>
     {
         var sb = new StringBuilder();
         sb.Append("DROP DICTIONARY ");
-        if (node.IfExists)
+        if (_options.Idempotent || node.IfExists)
             sb.Append("IF EXISTS ");
         sb.Append(QuotedName(node.Database, node.DictionaryName));
         if (node.OnCluster is not null)

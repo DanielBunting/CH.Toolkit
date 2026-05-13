@@ -1,0 +1,2 @@
+﻿ALTER TABLE analytics.events
+    MODIFY ORDER BY (created_at, id)

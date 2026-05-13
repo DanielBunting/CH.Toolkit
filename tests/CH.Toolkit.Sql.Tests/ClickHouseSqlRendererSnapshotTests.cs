@@ -519,4 +519,101 @@ public class ClickHouseSqlRendererSnapshotTests
 
         return Verifier.Verify(_renderer.Render(node));
     }
+
+    // --- AlterAction snapshot matrix ---
+    //
+    // One snapshot per AlterAction subtype rendered inside an AlterTableNode. The
+    // 14-case RenderAlterAction switch in ClickHouseSqlRenderer is exercised by these,
+    // pinning the rendered SQL so future renderer edits surface as reviewable diffs.
+
+    private Task SnapshotAlter(AlterAction action) =>
+        Verifier.Verify(_renderer.Render(new AlterTableNode(
+            Database: "analytics",
+            Table: "events",
+            Actions: [action])));
+
+    [Fact]
+    public Task Alter_AddColumn() =>
+        SnapshotAlter(new AddColumnAction(new ColumnDefNode("payload", new ChString())));
+
+    [Fact]
+    public Task Alter_AddColumn_WithAfter() =>
+        SnapshotAlter(new AddColumnAction(
+            new ColumnDefNode("payload", new ChString()),
+            After: "id"));
+
+    [Fact]
+    public Task Alter_DropColumn() =>
+        SnapshotAlter(new DropColumnAction("legacy_col"));
+
+    [Fact]
+    public Task Alter_ModifyColumn() =>
+        SnapshotAlter(new ModifyColumnAction(new ColumnDefNode("count", new ChUInt64())));
+
+    [Fact]
+    public Task Alter_RenameColumn() =>
+        SnapshotAlter(new RenameColumnAction("old_name", "new_name"));
+
+    [Fact]
+    public Task Alter_ModifyOrderBy() =>
+        SnapshotAlter(new ModifyOrderByAction(["created_at", "id"]));
+
+    [Fact]
+    public Task Alter_ModifyTtl() =>
+        SnapshotAlter(new ModifyTtlAction(
+            [new TtlClause("created_at + INTERVAL 90 DAY", "DELETE")]));
+
+    [Fact]
+    public Task Alter_AddIndex() =>
+        SnapshotAlter(new AddIndexAction(
+            new SkippingIndexDef("idx_msg", "message", "tokenbf_v1(10240, 3, 0)", 4)));
+
+    [Fact]
+    public Task Alter_DropIndex() =>
+        SnapshotAlter(new DropIndexAction("idx_msg"));
+
+    [Fact]
+    public Task Alter_AddProjection() =>
+        SnapshotAlter(new AddProjectionAction(
+            new ProjectionDef("proj_by_type",
+                "SELECT type, count() GROUP BY type")));
+
+    [Fact]
+    public Task Alter_DropProjection() =>
+        SnapshotAlter(new DropProjectionAction("proj_by_type"));
+
+    [Fact]
+    public Task Alter_ModifySetting() =>
+        SnapshotAlter(new ModifySettingAction("index_granularity", "4096"));
+
+    [Fact]
+    public Task Alter_ResetSetting() =>
+        SnapshotAlter(new ResetSettingAction("index_granularity"));
+
+    [Fact]
+    public Task Alter_CommentColumn() =>
+        SnapshotAlter(new CommentColumnAction("payload", "now JSON-encoded"));
+
+    [Fact]
+    public Task Alter_CommentTable() =>
+        SnapshotAlter(new CommentTableAction("wide events table"));
+
+    [Fact]
+    public Task Alter_MultipleActions_OneStatement()
+    {
+        // Multiple alter actions render as a comma-separated list in a single ALTER TABLE
+        // statement — pin the exact formatting so it can't drift silently.
+        var node = new AlterTableNode(
+            Database: "analytics",
+            Table: "events",
+            Actions:
+            [
+                new AddColumnAction(new ColumnDefNode("first", new ChString())),
+                new DropColumnAction("second"),
+                new RenameColumnAction("third_old", "third_new"),
+                new ModifySettingAction("index_granularity", "4096"),
+            ]);
+
+        return Verifier.Verify(_renderer.Render(node));
+    }
 }

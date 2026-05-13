@@ -201,4 +201,92 @@ public class CliConfigTests : IDisposable
     {
         CliConfig.DefaultFileName.Should().Be("ch-toolkit.json");
     }
+
+    // --- Error / edge cases on Load ---
+
+    [Fact]
+    public void Load_NonExistentPath_ReturnsDefaults()
+    {
+        var path = Path.Combine(_tempDir, "does-not-exist.json");
+
+        var config = CliConfig.Load(path);
+
+        config.Database.Should().Be("default");
+        config.MigrationsDir.Should().Be("Migrations");
+        config.ConnectionString.Should().BeNull();
+        config.ClusterName.Should().BeNull();
+    }
+
+    [Fact]
+    public void Load_MalformedJson_Throws()
+    {
+        var path = Path.Combine(_tempDir, "broken.json");
+        File.WriteAllText(path, "{ not valid json");
+
+        var act = () => CliConfig.Load(path);
+
+        act.Should().Throw<System.Text.Json.JsonException>();
+    }
+
+    [Fact]
+    public void Load_EmptyFile_Throws()
+    {
+        // Empty file is not valid JSON — JsonSerializer.Deserialize should surface this
+        // rather than silently returning defaults (callers should know their config didn't load).
+        var path = Path.Combine(_tempDir, "empty.json");
+        File.WriteAllText(path, string.Empty);
+
+        var act = () => CliConfig.Load(path);
+
+        act.Should().Throw<System.Text.Json.JsonException>();
+    }
+
+    [Fact]
+    public void Load_EmptyJsonObject_ReturnsDefaults()
+    {
+        var path = Path.Combine(_tempDir, "empty-obj.json");
+        File.WriteAllText(path, "{}");
+
+        var config = CliConfig.Load(path);
+
+        config.Database.Should().Be("default");
+        config.MigrationsDir.Should().Be("Migrations");
+        config.ConnectionString.Should().BeNull();
+    }
+
+    [Fact]
+    public void Load_UnknownFields_AreIgnored()
+    {
+        // Forward-compat: a config file written by a newer CLI version that includes
+        // unknown fields must still load (System.Text.Json default behavior, pinned here).
+        var path = Path.Combine(_tempDir, "extra-fields.json");
+        File.WriteAllText(path, """
+        {
+            "connectionString": "Host=h;Port=8123",
+            "futureFeatureFlag": true,
+            "nestedExtras": { "x": 1, "y": "z" }
+        }
+        """);
+
+        var config = CliConfig.Load(path);
+
+        config.ConnectionString.Should().Be("Host=h;Port=8123");
+    }
+
+    [Fact]
+    public void WithCliOverrides_AllNull_LeavesConfigUnchanged()
+    {
+        var config = new CliConfig
+        {
+            ConnectionString = "Host=h",
+            Database = "d",
+            ClusterName = "c"
+        };
+
+        config.WithCliOverrides(null, null, null);
+
+        config.ConnectionString.Should().Be("Host=h");
+        config.Database.Should().Be("d");
+        config.ClusterName.Should().Be("c");
+    }
 }

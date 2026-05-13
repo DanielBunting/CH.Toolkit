@@ -11,7 +11,7 @@ public sealed class Migration_20240401_AlterEventsTable : MigrationBase
     public override string Id => "20240401000000";
     public override string Name => "AlterEventsTable";
 
-    public override void Up(MigrationBuilder builder)
+    public override void Migrate(MigrationBuilder builder)
     {
         // Add a column for tracking the referring URL
         builder.AddColumn("events", "referrer_url", "Nullable(String)", c => c
@@ -32,13 +32,5 @@ public sealed class Migration_20240401_AlterEventsTable : MigrationBase
 
         // Raw SQL step: optimize the table to merge parts after schema changes
         builder.Sql("OPTIMIZE TABLE events FINAL");
-    }
-
-    public override void Down(MigrationBuilder builder)
-    {
-        // Drop in reverse order
-        builder.DropIndex("events", "idx_referrer");
-        builder.DropColumn("events", "device_type");
-        builder.DropColumn("events", "referrer_url");
     }
 }

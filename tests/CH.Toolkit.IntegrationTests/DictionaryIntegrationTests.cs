@@ -78,7 +78,7 @@ public class DictionaryIntegrationTests
         public override string Id => "20260219010";
         public override string Name => "CreateSourceAndDict";
 
-        public override void Up(MigrationBuilder builder)
+        public override void Migrate(MigrationBuilder builder)
         {
             builder.CreateTable("country_source", table => table
                 .Column("id", "UInt64")
@@ -97,12 +97,6 @@ public class DictionaryIntegrationTests
                 .Lifetime(0, 300)
             );
         }
-
-        public override void Down(MigrationBuilder builder)
-        {
-            builder.DropDictionary("country_dict");
-            builder.DropTable("country_source");
-        }
     }
 
     private class DropDictMigration : MigrationBase
@@ -110,21 +104,9 @@ public class DictionaryIntegrationTests
         public override string Id => "20260219011";
         public override string Name => "DropDict";
 
-        public override void Up(MigrationBuilder builder)
+        public override void Migrate(MigrationBuilder builder)
         {
             builder.DropDictionary("country_dict");
-        }
-
-        public override void Down(MigrationBuilder builder)
-        {
-            builder.CreateDictionary("country_dict", d => d
-                .PrimaryKey("id")
-                .Attribute("name", "String")
-                .Attribute("code", "String")
-                .SourceClickHouse("default", "country_source")
-                .Flat()
-                .Lifetime(0, 300)
-            );
         }
     }
 
